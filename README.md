@@ -27,10 +27,9 @@ GPA Rank adalah website peringkat prestasi mahasiswa yang menilai mahasiswa mela
 
 - Rancangan lengkap project, pembagian tugas, rumus skor, dan rancangan database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
 - Kontrak teknis dan panduan kerja AI agent tiap anggota ada di [AGENTS.md](AGENTS.md):
-  - [Jobdesk UI/UX (Design System, Layout & Komponen Blade)](docs/jobdesk/ui-ux.md)
-  - [Jobdesk Anggota 1 (Fondasi, Akun, Prodi & Leaderboard)](docs/jobdesk/anggota-1.md)
-  - [Jobdesk Anggota 2 (Akademik & ScoreService)](docs/jobdesk/anggota-2.md)
-  - [Jobdesk Anggota 3 (Kontribusi, Verifikasi & Dashboard)](docs/jobdesk/anggota-3.md)
+  - [Ahsanu Amal — UI/UX (Design System, Layout & Komponen Blade)](docs/jobdesk/ui-ux.md)
+  - [Gandhi Probo P — Akademik, `ScoreService`, Profil & Leaderboard](docs/jobdesk/anggota-2.md)
+  - [M Daffa Haydar A — Kontribusi, Panel Admin & Dashboard](docs/jobdesk/anggota-3.md)
 
 ## Menjalankan Project
 

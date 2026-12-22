@@ -20,7 +20,7 @@ Jika branch `feature/ui-ux` sudah ada, cukup jalankan `git checkout feature/ui-u
 
 ## 2. Fokus & Tujuan
 
-Membangun tampilan aplikasi **GPA Rank** yang rapi, konsisten, responsif (mobile & desktop), dan memotivasi mahasiswa lewat visualisasi skor komposit serta tier — **tanpa mengganggu kontrak backend** yang dikerjakan Anggota 1, 2, dan 3.
+Membangun tampilan aplikasi **GPA Rank** yang rapi, konsisten, responsif (mobile & desktop), dan memotivasi mahasiswa lewat visualisasi skor komposit serta tier — **tanpa mengganggu kontrak backend** yang dikerjakan Gandhi dan Daffa.
 
 ---
 

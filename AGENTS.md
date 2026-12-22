@@ -58,16 +58,16 @@ Akun seed bawaan (`database/seeders/UserSeeder.php`, password semua: `password`)
    ```bash
    git fetch origin && git merge origin/main
    ```
-2. **Patuhi batas kepemilikan file** pada bagian 7 dan dokumen jobdesk masing-masing (`docs/jobdesk/anggota-{1,2,3}.md`). **Jangan** mengubah file milik anggota lain.
-3. **Jangan menaruh route di `routes/web.php`** kecuali pengecualian yang ditulis eksplisit untuk Anggota 3 (`/dashboard`). Gunakan file route modular:
-   - Anggota 1 → `routes/account.php`
-   - Anggota 2 → `routes/academic.php`
-   - Anggota 3 → `routes/contributions.php`
-4. **Jaga konsistensi layout & navigasi:** `resources/views/layouts/navigation.blade.php` dan `resources/views/components/*` dikelola oleh peran **UI/UX** ([docs/jobdesk/ui-ux.md](docs/jobdesk/ui-ux.md)). Jangan diubah oleh agent backend tanpa koordinasi. Link menu untuk semua modul sudah disiapkan dengan guard `@if (Route::has(...))` dan cek role.
+2. **Patuhi batas kepemilikan file** pada bagian 7 dan dokumen jobdesk masing-masing (`docs/jobdesk/`). **Jangan** mengubah file milik anggota lain.
+3. **Gunakan file route modular (jangan menumpuk route di `routes/web.php`):**
+   - **Gandhi** (`feature/semester-nilai`) → `routes/academic.php` *(route `/profile` tetap di `routes/web.php`)*
+   - **Daffa** (`feature/kontribusi`) → `routes/contributions.php` *(boleh menghapus closure placeholder `/dashboard` di `routes/web.php` saat route `dashboard` aktif)*
+   - **Ahsanu** (`feature/ui-ux`) → tidak mengubah `routes/*`
+4. **Jaga konsistensi layout & navigasi:** `resources/views/layouts/*` dan `resources/views/components/*` dikelola oleh **Ahsanu (UI/UX)** ([docs/jobdesk/ui-ux.md](docs/jobdesk/ui-ux.md)). Agent backend jangan mengubah file tersebut tanpa koordinasi. Link menu untuk semua modul sudah disiapkan dengan guard `@if (Route::has(...))` dan cek role.
 5. **Keamanan mass-assignment (`User::$fillable`):** kolom `role` ada di `User::$fillable`. **Dilarang keras** meneruskan `$request->all()` ke `create()`/`update()`. Selalu gunakan Form Request atau `$request->validated()`.
 6. **Keamanan storage private:** file KHS dan bukti kontribusi **wajib** disimpan di disk `'local'` (`storage/app/private`). **Dilarang** menyimpan di disk `'public'` atau memakai URL `/storage/...`. Semua unduhan wajib lewat controller yang mengecek otorisasi (`Policy::view` → pemilik atau admin).
 7. **Tulis test dengan PHPUnit** (`class ...Test extends TestCase`, gunakan `RefreshDatabase`), bukan Pest.
-8. **Format commit:** `feat(modul): deskripsi singkat` (contoh: `feat(akademik): tambah CRUD semester dan upload KHS`).
+8. **Format commit:** `feat(modul): deskripsi singkat` (contoh: `feat(akademik): tambah CRUD semester dan upload KHS`). Selalu commit rapi setiap menyelesaikan satu unit perubahan.
 
 ---
 
@@ -92,7 +92,7 @@ Konstanta yang sudah tersedia di model:
 
 ---
 
-## 5. Kontrak `ScoreService` (Dikerjakan Anggota 2, Dipakai Anggota 1 & 3)
+## 5. Kontrak `ScoreService` (Dikerjakan Gandhi, Dipakai Gandhi & Daffa)
 
 - **File:** `app/Services/ScoreService.php` (`namespace App\Services;`)
 - **Method wajib:**
@@ -132,7 +132,7 @@ Konstanta yang sudah tersedia di model:
   - `Silver` jika `total >= 50`
   - `Bronze` jika `total < 50`
 
-> **Catatan integrasi:** Jika anggota 1 atau 3 bekerja sebelum branch anggota 2 di-merge, jangan membuat file `app/Services/ScoreService.php` tandingan agar tidak konflik merge. Tunggu PR anggota 2 di-merge, atau pakai stub/mock hanya di test lokal yang tidak di-commit.
+> **Catatan integrasi:** Jika Daffa mengerjakan `DashboardController`/`VerifikasiController` sebelum branch Gandhi di-merge, jangan membuat file `app/Services/ScoreService.php` tandingan agar tidak konflik merge. Tunggu PR Gandhi di-merge terlebih dahulu.
 
 ---
 
@@ -142,22 +142,22 @@ Konstanta yang sudah tersedia di model:
 
 | Pemilik | File Route | Method | URI | Route Name | Middleware | Action |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | `routes/account.php` | `RESOURCE` | `/admin/prodis` (except `show`) | `admin.prodis.*` | `auth`, `role:admin` | `ProdiController` |
-| A1 | `routes/account.php` | `GET` | `/leaderboard` | `leaderboard.index` | publik (tanpa `auth`) | `LeaderboardController@index` |
-| A1 | `routes/web.php` *(sudah ada)* | `GET/PATCH/DELETE` | `/profile` | `profile.{edit,update,destroy}` | `auth` | `ProfileController` |
-| A2 | `routes/academic.php` | `RESOURCE` | `/semesters` | `semesters.*` | `auth`, `role:mahasiswa` | `SemesterController` |
-| A2 | `routes/academic.php` | `POST` | `/semesters/{semester}/khs` | `semesters.khs.upload` | `auth`, `role:mahasiswa` | `SemesterController@uploadKhs` |
-| A2 | `routes/academic.php` | `GET` | `/semesters/{semester}/khs` | `semesters.khs.download` | `auth` + `SemesterPolicy::view` | `SemesterController@downloadKhs` |
-| A2 | `routes/academic.php` | `POST` | `/semesters/{semester}/submit` | `semesters.submit` | `auth`, `role:mahasiswa` | `SemesterController@submit` |
-| A2 | `routes/academic.php` | `POST` | `/semesters/{semester}/grades` | `semesters.grades.store` | `auth`, `role:mahasiswa` | `CourseGradeController@store` |
-| A2 | `routes/academic.php` | `PUT/PATCH` | `/semesters/{semester}/grades/{courseGrade}` | `semesters.grades.update` | `auth`, `role:mahasiswa` | `CourseGradeController@update` |
-| A2 | `routes/academic.php` | `DELETE` | `/semesters/{semester}/grades/{courseGrade}` | `semesters.grades.destroy` | `auth`, `role:mahasiswa` | `CourseGradeController@destroy` |
-| A3 | `routes/contributions.php` | `RESOURCE` | `/contributions` | `contributions.*` | `auth`, `role:mahasiswa` | `ContributionController` |
-| A3 | `routes/contributions.php` | `GET` | `/contributions/{contribution}/bukti` | `contributions.bukti.download` | `auth` + `ContributionPolicy::view` | `ContributionController@downloadBukti` |
-| A3 | `routes/contributions.php` | `GET` | `/admin/verifikasi` | `admin.verifikasi.index` | `auth`, `role:admin` | `VerifikasiController@index` |
-| A3 | `routes/contributions.php` | `PATCH` | `/admin/verifikasi/semesters/{semester}` | `admin.verifikasi.semester` | `auth`, `role:admin` | `VerifikasiController@verifikasiSemester` |
-| A3 | `routes/contributions.php` | `PATCH` | `/admin/verifikasi/contributions/{contribution}` | `admin.verifikasi.contribution` | `auth`, `role:admin` | `VerifikasiController@verifikasiContribution` |
-| A3 | `routes/contributions.php` | `GET` | `/dashboard` | `dashboard` | `auth`, `verified` | `DashboardController@index` |
+| Gandhi | `routes/academic.php` | `RESOURCE` | `/semesters` | `semesters.*` | `auth`, `role:mahasiswa` | `SemesterController` |
+| Gandhi | `routes/academic.php` | `POST` | `/semesters/{semester}/khs` | `semesters.khs.upload` | `auth`, `role:mahasiswa` | `SemesterController@uploadKhs` |
+| Gandhi | `routes/academic.php` | `GET` | `/semesters/{semester}/khs` | `semesters.khs.download` | `auth` + `SemesterPolicy::view` | `SemesterController@downloadKhs` |
+| Gandhi | `routes/academic.php` | `POST` | `/semesters/{semester}/submit` | `semesters.submit` | `auth`, `role:mahasiswa` | `SemesterController@submit` |
+| Gandhi | `routes/academic.php` | `POST` | `/semesters/{semester}/grades` | `semesters.grades.store` | `auth`, `role:mahasiswa` | `CourseGradeController@store` |
+| Gandhi | `routes/academic.php` | `PUT/PATCH` | `/semesters/{semester}/grades/{courseGrade}` | `semesters.grades.update` | `auth`, `role:mahasiswa` | `CourseGradeController@update` |
+| Gandhi | `routes/academic.php` | `DELETE` | `/semesters/{semester}/grades/{courseGrade}` | `semesters.grades.destroy` | `auth`, `role:mahasiswa` | `CourseGradeController@destroy` |
+| Gandhi | `routes/academic.php` | `GET` | `/leaderboard` | `leaderboard.index` | publik (tanpa `auth`) | `LeaderboardController@index` |
+| Gandhi | `routes/web.php` *(sudah ada)* | `GET/PATCH/DELETE` | `/profile` | `profile.{edit,update,destroy}` | `auth` | `ProfileController` |
+| Daffa | `routes/contributions.php` | `RESOURCE` | `/contributions` | `contributions.*` | `auth`, `role:mahasiswa` | `ContributionController` |
+| Daffa | `routes/contributions.php` | `GET` | `/contributions/{contribution}/bukti` | `contributions.bukti.download` | `auth` + `ContributionPolicy::view` | `ContributionController@downloadBukti` |
+| Daffa | `routes/contributions.php` | `GET` | `/admin/verifikasi` | `admin.verifikasi.index` | `auth`, `role:admin` | `VerifikasiController@index` |
+| Daffa | `routes/contributions.php` | `PATCH` | `/admin/verifikasi/semesters/{semester}` | `admin.verifikasi.semester` | `auth`, `role:admin` | `VerifikasiController@verifikasiSemester` |
+| Daffa | `routes/contributions.php` | `PATCH` | `/admin/verifikasi/contributions/{contribution}` | `admin.verifikasi.contribution` | `auth`, `role:admin` | `VerifikasiController@verifikasiContribution` |
+| Daffa | `routes/contributions.php` | `RESOURCE` | `/admin/prodis` (except `show`) | `admin.prodis.*` | `auth`, `role:admin` | `ProdiController` |
+| Daffa | `routes/contributions.php` | `GET` | `/dashboard` | `dashboard` | `auth`, `verified` | `DashboardController@index` |
 
 ### Konvensi Storage Private (Disk `'local'`)
 
@@ -168,39 +168,38 @@ Konstanta yang sudah tersedia di model:
 
 ### Kontrak Policy
 
-- **`App\Policies\SemesterPolicy` (A2):**
+- **`App\Policies\SemesterPolicy` (Gandhi):**
   - `view(User $user, Semester $semester)`: pemilik (`$semester->user_id === $user->id`) **atau** admin (`$user->role === User::ROLE_ADMIN`).
   - `update`, `delete`, `submit`: hanya pemilik **dan** status `draft` atau `rejected` (tidak boleh diubah saat `pending` atau `approved`).
-- **`App\Policies\ContributionPolicy` (A3):**
+- **`App\Policies\ContributionPolicy` (Daffa):**
   - `view(User $user, Contribution $contribution)`: pemilik **atau** admin.
   - `update`, `delete`: hanya pemilik **dan** status `pending` atau `rejected` (tidak boleh diubah setelah `approved`).
 
 ---
 
-## 7. Pembagian Jobdesk & Kepemilikan File
+## 7. Pembagian Jobdesk Kelompok (3 Anggota)
 
-| Peran | Penanggung Jawab | Branch | Dokumen Brief Lengkap | File Utama yang Dimiliki |
-| --- | --- | --- | --- | --- |
-| **UI/UX** (Design System & Blade) | Ahsanu Amal (`L200240101`) | `feature/ui-ux` | [docs/jobdesk/ui-ux.md](docs/jobdesk/ui-ux.md) | `tailwind.config.js`, `resources/css/app.css`, `resources/js/app.js`, `resources/views/welcome.blade.php`, `resources/views/layouts/*`, `resources/views/components/*`, `resources/views/auth/*` (polish view modul lain setelah backend merge) |
-| **Anggota 1** — Backend Fondasi & Akun | *TBD — perlu pembagian ulang* *(sebelumnya Ahsanu Amal)* | `feature/setup-auth` | [docs/jobdesk/anggota-1.md](docs/jobdesk/anggota-1.md) | `ProdiController`, `LeaderboardController`, `ProfileController`, `ProfileUpdateRequest`, `RegisteredUserController`, `routes/account.php`, views `admin/prodis/*`, `leaderboard/*`, `profile/*`, `auth/register.blade.php` |
-| **Anggota 2** — Gandhi Probo P (Akademik) | Gandhi Probo P (`L200240128`) | `feature/semester-nilai` | [docs/jobdesk/anggota-2.md](docs/jobdesk/anggota-2.md) | `SemesterController`, `CourseGradeController`, `SemesterPolicy`, `ScoreService`, `routes/academic.php`, views `semesters/*`, `tests/Unit/ScoreServiceTest.php` |
-| **Anggota 3** — M Daffa Haydar A (Kontribusi & Verifikasi) | M Daffa Haydar A (`L200240142`) | `feature/kontribusi` | [docs/jobdesk/anggota-3.md](docs/jobdesk/anggota-3.md) | `ContributionController`, `VerifikasiController`, `DashboardController`, `ContributionPolicy`, `routes/contributions.php`, views `contributions/*`, `admin/verifikasi/*`, `dashboard.blade.php` |
+*(Fondasi awal repo, Laravel Breeze, Docker, migrasi database, seeder, dan middleware `role` sudah selesai dikerjakan oleh Ahsanu Amal.)*
 
-> **Catatan koordinasi UI/UX:** Agent backend (A1/A2/A3) cukup menggunakan markup Blade fungsional sederhana dan **tidak** mengubah `resources/views/components/*` maupun `resources/views/layouts/*` tanpa koordinasi dengan pemilik UI/UX. Jika komponen reusable dari `feature/ui-ux` (`tier-badge`, `status-badge`, `score-card`, `alert`, `empty-state`, `flag-badge`) sudah di-merge ke `main`, gunakan komponen tersebut.
+| Anggota | Peran | Branch | Route File | Dokumen Brief | Kepemilikan File Utama |
+| --- | --- | --- | --- | --- | --- |
+| **Ahsanu Amal** (`L200240101`) | **UI/UX** (Design System, Layout & Komponen Blade) | `feature/ui-ux` | — *(tidak ubah `routes/`)* | [docs/jobdesk/ui-ux.md](docs/jobdesk/ui-ux.md) | `tailwind.config.js`, `resources/css/app.css`, `resources/js/app.js`, `resources/views/welcome.blade.php`, `resources/views/layouts/*`, `resources/views/components/*`, `resources/views/auth/*` *(polish akhir seluruh view setelah backend merge)* |
+| **Gandhi Probo P** (`L200240128`) | **Akademik, Skor, Profil & Leaderboard** | `feature/semester-nilai` | `routes/academic.php` | [docs/jobdesk/anggota-2.md](docs/jobdesk/anggota-2.md) | `ScoreService`, `SemesterPolicy`, `SemesterController`, `CourseGradeController`, `LeaderboardController`, `ProfileController`, `ProfileUpdateRequest`, `RegisteredUserController`, views `semesters/*`, `leaderboard/*`, `profile/*`, `ScoreServiceTest`, `SemesterTest`, `CourseGradeTest`, `LeaderboardTest`, `ProfileTest` |
+| **M Daffa Haydar A** (`L200240142`) | **Kontribusi, Panel Admin & Dashboard** | `feature/kontribusi` | `routes/contributions.php` | [docs/jobdesk/anggota-3.md](docs/jobdesk/anggota-3.md) | `ContributionPolicy`, `ContributionController`, `VerifikasiController`, `ProdiController`, `DashboardController`, views `contributions/*`, `admin/verifikasi/*`, `admin/prodis/*`, `dashboard.blade.php`, `ContributionTest`, `VerifikasiTest`, `ProdiTest`, `DashboardTest` |
+
+> **Koordinasi `auth/register.blade.php`:** Gandhi menambahkan input `prodi_id` & `angkatan` secara fungsional (nullable), lalu Ahsanu memoles tampilan `auth/*` dengan mempertahankan seluruh atribut `name`, `action`, `id`, `value`, dan `@csrf`.
 
 ### Urutan Merge Pull Request yang Disarankan
 
-1. **UI/UX** (`feature/ui-ux` — tahap 1: design system, komponen Blade reusable, landing page, `layouts/public.blade.php`) — dapat di-merge paralel kapan saja tanpa konflik backend.
-2. **Anggota 2** (`feature/semester-nilai`) — agar `ScoreService` langsung tersedia untuk A1 & A3.
-3. **Anggota 3** (`feature/kontribusi`) — mengaktifkan `DashboardController` dan panel verifikasi admin.
-4. **Anggota 1** (`feature/setup-auth`) — mengintegrasikan `LeaderboardController` dengan `ScoreService` (bagian Prodi/Profil boleh di-merge lebih dulu).
-5. **UI/UX** (`feature/ui-ux` — tahap 2: poles visual view seluruh modul setelah backend terintegrasi).
+1. **Ahsanu** (`feature/ui-ux` — tahap 1: design system, komponen Blade reusable, landing page, `layouts/public.blade.php`) — dapat di-merge paralel kapan saja.
+2. **Gandhi** (`feature/semester-nilai`) — agar `ScoreService` langsung tersedia untuk Daffa.
+3. **Daffa** (`feature/kontribusi`) — mengaktifkan kontribusi, panel verifikasi admin, CRUD prodi, dan `DashboardController`.
+4. **Ahsanu** (`feature/ui-ux` — tahap 2: poles visual akhir view seluruh modul setelah backend terintegrasi).
 
 ---
 
 ## 8. Prompt Awal Siap Salin untuk Agent Masing-Masing Anggota
 
-- **UI/UX (Ahsanu):** `"Baca AGENTS.md dan docs/jobdesk/ui-ux.md. Kerjakan seluruh tugas UI/UX di branch feature/ui-ux sesuai kontrak, jangan ubah file backend (app/, routes/, database/), lalu jalankan npm run build dan php artisan test."`
-- **Anggota 1 (Backend — TBD):** `"Baca AGENTS.md dan docs/jobdesk/anggota-1.md. Kerjakan seluruh tugas Anggota 1 di branch feature/setup-auth sesuai kontrak, jangan sentuh file milik anggota lain, lalu jalankan php artisan test."`
-- **Anggota 2 (Gandhi):** `"Baca AGENTS.md dan docs/jobdesk/anggota-2.md. Kerjakan seluruh tugas Anggota 2 di branch feature/semester-nilai sesuai kontrak, jangan sentuh file milik anggota lain, lalu jalankan php artisan test."`
-- **Anggota 3 (Daffa):** `"Baca AGENTS.md dan docs/jobdesk/anggota-3.md. Kerjakan seluruh tugas Anggota 3 di branch feature/kontribusi sesuai kontrak, jangan sentuh file milik anggota lain, lalu jalankan php artisan test."`
+- **Ahsanu (UI/UX):** `"Baca AGENTS.md dan docs/jobdesk/ui-ux.md. Kerjakan tugas UI/UX di branch feature/ui-ux sesuai kontrak, jangan ubah file backend (app/, routes/, database/), selalu commit rapi, lalu jalankan npm run build dan php artisan test."`
+- **Gandhi (Akademik, Skor, Profil & Leaderboard):** `"Baca AGENTS.md dan docs/jobdesk/anggota-2.md. Kerjakan seluruh tugas Gandhi di branch feature/semester-nilai sesuai kontrak, jangan sentuh file milik Daffa atau layouts/components UI/UX, selalu commit rapi, lalu jalankan php artisan test."`
+- **Daffa (Kontribusi, Panel Admin & Dashboard):** `"Baca AGENTS.md dan docs/jobdesk/anggota-3.md. Kerjakan seluruh tugas Daffa di branch feature/kontribusi sesuai kontrak, jangan sentuh file milik Gandhi atau layouts/components UI/UX, selalu commit rapi, lalu jalankan php artisan test."`
