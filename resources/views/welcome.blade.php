@@ -1,6 +1,7 @@
 @php
-    $sampleRanks = [
+    $fallbackRanks = [
         'ti' => [
+            'prodi_id' => null,
             'label' => 'Teknik Informatika',
             'short' => 'TI',
             'rows' => [
@@ -12,6 +13,7 @@
             ],
         ],
         'si' => [
+            'prodi_id' => null,
             'label' => 'Sistem Informasi',
             'short' => 'SI',
             'rows' => [
@@ -22,6 +24,7 @@
             ],
         ],
         'mj' => [
+            'prodi_id' => null,
             'label' => 'Manajemen',
             'short' => 'Manajemen',
             'rows' => [
@@ -31,6 +34,10 @@
             ],
         ],
     ];
+
+    $isLiveRanks = ! empty($liveRanksByProdi ?? []);
+    $displayRanks = $isLiveRanks ? $liveRanksByProdi : $fallbackRanks;
+    $firstRankKey = array_key_first($displayRanks);
 
     $pillars = [
         ['name' => 'Akademik', 'pct' => '40%', 'desc' => 'IPK berbobot SKS dari nilai mata kuliah terverifikasi KHS'],
@@ -217,13 +224,13 @@
         <!-- TOP RANK SECTION DI LANDING PAGE -->
         <section
             id="top-rank"
-            x-data="{ activeProdi: 'ti' }"
+            x-data="{ activeProdi: '{{ $firstRankKey }}' }"
             class="mt-12 border-t border-white/10 pt-10"
         >
             <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">
-                        {{ isset($topRanksByProdi) ? 'Peringkat Live Per Prodi' : 'Pratinjau Peringkat Per Prodi' }}
+                        {{ $isLiveRanks ? 'Peringkat Live Per Prodi' : 'Pratinjau Peringkat Per Prodi' }}
                     </span>
                     <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                         Top <span class="gpa-glow-word">Rank</span> Mahasiswa
@@ -234,13 +241,13 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="gpa-pill-nav">
-                        @foreach ($sampleRanks as $key => $group)
+                    <div class="gpa-pill-nav max-w-full overflow-x-auto">
+                        @foreach ($displayRanks as $key => $group)
                             <button
                                 type="button"
                                 @click="activeProdi = '{{ $key }}'"
                                 :class="activeProdi === '{{ $key }}' ? 'bg-[#9EFF4D] font-bold text-[#060606]' : 'text-white/75 hover:text-white'"
-                                class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
+                                class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
                             >
                                 {{ $group['short'] }}
                             </button>
@@ -258,8 +265,8 @@
                 </div>
             </div>
 
-            @foreach ($sampleRanks as $key => $group)
-                <div x-show="activeProdi === '{{ $key }}'" x-transition.opacity class="flex flex-col gap-2.5" @if ($key !== 'ti') style="display: none;" @endif>
+            @foreach ($displayRanks as $key => $group)
+                <div x-show="activeProdi === '{{ $key }}'" x-transition.opacity class="flex flex-col gap-2.5" @if ($key !== $firstRankKey) style="display: none;" @endif>
                     @foreach ($group['rows'] as $idx => $row)
                         @php $rank = $idx + 1; @endphp
                         <div
@@ -275,7 +282,7 @@
                             <div class="min-w-0">
                                 <div class="truncate text-sm font-bold text-white">{{ $row['name'] }}</div>
                                 <div class="text-[11px] text-zinc-400">
-                                    Angkatan {{ $row['year'] }} · Akademik {{ number_format($row['ak'], 1) }} · Kontribusi {{ $row['kt'] }}
+                                    Angkatan {{ $row['year'] }} · Akademik {{ number_format($row['ak'], 1) }} · Kontribusi {{ number_format($row['kt'], 0) }}
                                 </div>
                             </div>
 

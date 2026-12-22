@@ -1,18 +1,16 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Tambah Semester') }}
-            </h2>
-            <a href="{{ route('semesters.index') }}" class="text-sm text-gray-600 hover:text-gray-900 underline">
-                &larr; Kembali ke daftar semester
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="text-xl font-extrabold tracking-tight text-white">Tambah Semester</h2>
+            <a href="{{ route('semesters.index') }}" class="text-xs font-semibold text-zinc-400 transition hover:text-[#9EFF4D]">
+                ← Kembali ke Daftar Semester
             </a>
         </div>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+        <div class="mx-auto max-w-xl px-4 sm:px-6 lg:px-8">
+            <div class="gpa-card gpa-spotlight-card p-6 sm:p-8">
                 <form action="{{ route('semesters.store') }}" method="POST" class="space-y-6">
                     @csrf
 
@@ -24,20 +22,21 @@
                             type="number"
                             min="1"
                             max="14"
-                            class="mt-1 block w-full"
+                            class="mt-1.5 block w-full"
                             :value="old('semester_ke')"
                             required
                             autofocus
+                            placeholder="1 – 14"
                         />
-                        <p class="mt-1 text-xs text-gray-500">Masukkan angka 1 sampai 14. Setiap nomor semester hanya boleh ditambahkan satu kali.</p>
+                        <p class="mt-1.5 text-xs text-zinc-400">Masukkan angka 1 sampai 14. Setiap nomor semester hanya boleh ditambahkan satu kali.</p>
                         <x-input-error class="mt-2" :messages="$errors->get('semester_ke')" />
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <x-primary-button>Simpan Semester</x-primary-button>
-                        <a href="{{ route('semesters.index') }}" class="text-sm text-gray-600 hover:text-gray-900">
+                    <div class="flex items-center justify-end gap-3">
+                        <a href="{{ route('semesters.index') }}" class="text-xs font-semibold text-zinc-400 hover:text-white">
                             Batal
                         </a>
+                        <x-primary-button>Simpan Semester</x-primary-button>
                     </div>
                 </form>
             </div>

@@ -1,11 +1,11 @@
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Profile Information') }}
+        <h2 class="text-lg font-extrabold tracking-tight text-white">
+            {{ __('Informasi Profil') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information and email address.") }}
+        <p class="mt-1 text-xs text-zinc-400">
+            {{ __('Perbarui nama, email, program studi, angkatan, dan preferensi privasi leaderboard Anda.') }}
         </p>
     </header>
 
@@ -13,34 +13,34 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-5">
         @csrf
         @method('patch')
 
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
+            <x-input-label for="name" :value="__('Nama Lengkap')" />
+            <x-text-input id="name" name="name" type="text" class="mt-1.5 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
             <x-input-error class="mt-2" :messages="$errors->get('name')" />
         </div>
 
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
+            <x-text-input id="email" name="email" type="email" class="mt-1.5 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                 <div>
-                    <p class="text-sm mt-2 text-gray-800">
-                        {{ __('Your email address is unverified.') }}
+                    <p class="mt-2 text-xs text-zinc-300">
+                        {{ __('Alamat email Anda belum terverifikasi.') }}
 
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                            {{ __('Click here to re-send the verification email.') }}
+                        <button form="send-verification" class="font-semibold text-[#9EFF4D] underline hover:text-[#B8FF78] focus:outline-none">
+                            {{ __('Kirim ulang email verifikasi.') }}
                         </button>
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
+                        <p class="mt-2 text-xs font-semibold text-[#9EFF4D]">
+                            {{ __('Tautan verifikasi baru telah dikirim ke email Anda.') }}
                         </p>
                     @endif
                 </div>
@@ -50,7 +50,7 @@
         <div>
             <x-input-label for="prodi_id" value="Program Studi" />
             <select id="prodi_id" name="prodi_id"
-                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                    class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-white shadow-sm focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                 <option value="">-- Pilih Program Studi --</option>
                 @foreach ($prodis as $prodi)
                     <option value="{{ $prodi->id }}" @selected((string) old('prodi_id', $user->prodi_id) === (string) $prodi->id)>
@@ -64,25 +64,25 @@
         <div>
             <x-input-label for="angkatan" value="Angkatan" />
             <x-text-input id="angkatan" name="angkatan" type="number" min="2000" max="2100"
-                          class="mt-1 block w-full" :value="old('angkatan', $user->angkatan)"
+                          class="mt-1.5 block w-full" :value="old('angkatan', $user->angkatan)"
                           placeholder="mis. 2024" />
             <x-input-error class="mt-2" :messages="$errors->get('angkatan')" />
         </div>
 
-        <div class="flex items-start gap-3">
+        <div class="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <input type="hidden" name="tampil_publik" value="0">
             <input id="tampil_publik" name="tampil_publik" type="checkbox" value="1"
-                   class="mt-1 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                   class="mt-0.5 rounded border-white/20 bg-[#0B0C0B] text-[#9EFF4D] shadow-sm focus:ring-[#9EFF4D]/40"
                    @checked((bool) old('tampil_publik', $user->tampil_publik))>
-            <label for="tampil_publik" class="text-sm text-gray-700">
-                <span class="font-medium text-gray-900">Tampilkan profil saya di Leaderboard publik</span>
-                <span class="block text-xs text-gray-500">Nonaktifkan jika kamu tidak ingin nama dan skormu tampil pada peringkat per prodi.</span>
+            <label for="tampil_publik" class="text-xs text-zinc-300">
+                <span class="font-bold text-white">Tampilkan profil saya di Leaderboard publik</span>
+                <span class="mt-0.5 block text-zinc-400">Nonaktifkan jika kamu tidak ingin nama dan skormu tampil pada peringkat per prodi.</span>
             </label>
         </div>
         <x-input-error class="mt-2" :messages="$errors->get('tampil_publik')" />
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        <div class="flex items-center gap-4 pt-1">
+            <x-primary-button>{{ __('Simpan') }}</x-primary-button>
 
             @if (session('status') === 'profile-updated')
                 <p
@@ -90,8 +90,8 @@
                     x-show="show"
                     x-transition
                     x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
+                    class="text-xs font-bold text-[#9EFF4D]"
+                >{{ __('Tersimpan.') }}</p>
             @endif
         </div>
     </form>

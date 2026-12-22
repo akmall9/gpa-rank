@@ -1,91 +1,69 @@
 <x-app-layout>
     @php
-        $statusStyles = [
-            'draft' => 'bg-gray-100 text-gray-700',
-            'pending' => 'bg-amber-100 text-amber-800',
-            'approved' => 'bg-green-100 text-green-800',
-            'rejected' => 'bg-red-100 text-red-800',
-        ];
         $gradeOptions = \App\Http\Requests\CourseGradeRequest::VALID_GRADES;
         $gradeWeights = \App\Services\ScoreService::GRADE_WEIGHTS;
     @endphp
 
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                    Semester {{ $semester->semester_ke }}
-                </h2>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase {{ $statusStyles[$semester->status] ?? 'bg-gray-100 text-gray-700' }}">
-                    {{ $semester->status }}
-                </span>
+                <h2 class="text-xl font-extrabold tracking-tight text-white">Semester {{ $semester->semester_ke }}</h2>
+                <x-status-badge :status="$semester->status" />
             </div>
-            <div class="flex items-center gap-4 text-sm">
+            <div class="flex items-center gap-4 text-xs font-semibold">
                 @if ($canEdit)
-                    <a href="{{ route('semesters.edit', $semester) }}" class="text-gray-600 hover:text-gray-900 underline">
+                    <a href="{{ route('semesters.edit', $semester) }}" class="text-zinc-300 underline transition hover:text-[#9EFF4D]">
                         Edit Nomor Semester
                     </a>
                 @endif
-                <a href="{{ route('semesters.index') }}" class="text-gray-600 hover:text-gray-900 underline">
-                    &larr; Kembali
+                <a href="{{ route('semesters.index') }}" class="text-zinc-400 transition hover:text-[#9EFF4D]">
+                    ← Kembali
                 </a>
             </div>
         </div>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            @if (session('success'))
-                <div class="rounded-md bg-green-50 border border-green-200 p-4 text-sm text-green-800">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="rounded-md bg-red-50 border border-red-200 p-4 text-sm text-red-800">
-                    {{ session('error') }}
-                </div>
-            @endif
-
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             @if ($semester->status === \App\Models\Semester::STATUS_REJECTED && $semester->catatan_verifikator)
-                <div class="rounded-md bg-red-50 border border-red-300 p-4">
-                    <h3 class="text-sm font-semibold text-red-800">Catatan Verifikator (Ditolak)</h3>
-                    <p class="mt-1 text-sm text-red-700">{{ $semester->catatan_verifikator }}</p>
+                <div class="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-rose-300">Catatan Verifikator (Ditolak)</h3>
+                    <p class="mt-1 text-sm text-rose-200">{{ $semester->catatan_verifikator }}</p>
                 </div>
             @endif
 
             <!-- Ringkasan IPS & SKS -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white shadow-sm sm:rounded-lg p-5">
-                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">IPS Otomatis (Server)</p>
-                    <p class="mt-2 text-3xl font-bold text-indigo-700">{{ number_format($ips, 2) }}</p>
-                    <p class="mt-1 text-xs text-gray-400">Dihitung otomatis dari nilai mata kuliah berbobot SKS.</p>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="gpa-card gpa-spotlight-card border-[#9EFF4D]/35 p-5">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">IPS Otomatis (Server)</p>
+                    <p class="mt-2 text-4xl font-extrabold tabular-nums text-[#9EFF4D]">{{ number_format($ips, 2) }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">Dihitung otomatis dari nilai mata kuliah berbobot SKS.</p>
                 </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-5">
-                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total SKS</p>
-                    <p class="mt-2 text-3xl font-bold text-gray-900">{{ $totalSks }}</p>
-                    <p class="mt-1 text-xs text-gray-400">{{ $semester->courseGrades->count() }} mata kuliah tercatat.</p>
+                <div class="gpa-card gpa-spotlight-card p-5">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Total SKS</p>
+                    <p class="mt-2 text-4xl font-extrabold tabular-nums text-white">{{ $totalSks }}</p>
+                    <p class="mt-1 text-xs text-zinc-500">{{ $semester->courseGrades->count() }} mata kuliah tercatat.</p>
                 </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-5">
-                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Dokumen KHS</p>
+                <div class="gpa-card gpa-spotlight-card p-5">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Dokumen KHS (Private)</p>
                     @if ($semester->khs_path)
-                        <p class="mt-2 text-sm font-semibold text-green-700">Sudah diunggah</p>
+                        <p class="mt-2 text-base font-bold text-[#9EFF4D]">✓ Sudah diunggah</p>
                         <a href="{{ route('semesters.khs.download', $semester) }}"
-                           class="mt-1 inline-block text-sm text-indigo-600 hover:text-indigo-800 underline">
-                            Unduh file KHS
+                           class="mt-1 inline-block text-xs font-semibold text-zinc-300 underline hover:text-[#9EFF4D]">
+                            Unduh file KHS →
                         </a>
                     @else
-                        <p class="mt-2 text-sm font-semibold text-amber-700">Belum diunggah</p>
-                        <p class="mt-1 text-xs text-gray-400">Wajib diunggah sebelum mengajukan verifikasi.</p>
+                        <p class="mt-2 text-base font-bold text-amber-300">Belum diunggah</p>
+                        <p class="mt-1 text-xs text-zinc-500">Wajib diunggah sebelum mengajukan verifikasi.</p>
                     @endif
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <!-- Daftar & Form Nilai Mata Kuliah -->
-                <div class="lg:col-span-2 space-y-6">
+                <div class="space-y-6 lg:col-span-2">
                     @if ($canEdit)
-                        <div class="bg-white shadow-sm sm:rounded-lg p-6"
+                        <div class="gpa-card gpa-spotlight-card p-6"
                              x-data="{
                                 existingBobot: {{ (float) $semester->courseGrades->sum(fn ($g) => ($gradeWeights[$g->nilai] ?? 0.0) * $g->sks) }},
                                 existingSks: {{ $totalSks }},
@@ -100,22 +78,22 @@
                                     return ((this.existingBobot + (w * s)) / totalSks).toFixed(2);
                                 }
                              }">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-                                <h3 class="text-base font-semibold text-gray-900">Tambah Mata Kuliah</h3>
-                                <span class="text-xs text-gray-500">
-                                    Simulasi IPS setelah tambah:
-                                    <strong class="text-indigo-700" x-text="previewIps"></strong>
+                            <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <h3 class="text-base font-extrabold text-white">Tambah Mata Kuliah</h3>
+                                <span class="rounded-full border border-[#9EFF4D]/25 bg-[#9EFF4D]/10 px-3 py-1 text-xs font-semibold text-zinc-300">
+                                    Simulasi IPS:
+                                    <strong class="tabular-nums text-[#9EFF4D]" x-text="previewIps"></strong>
                                 </span>
                             </div>
 
                             <form action="{{ route('semesters.grades.store', $semester) }}" method="POST"
-                                  class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+                                  class="grid grid-cols-1 items-end gap-4 sm:grid-cols-12">
                                 @csrf
 
-                                <div class="sm:col-span-6">
+                                <div class="sm:col-span-5">
                                     <x-input-label for="nama_mk" value="Nama Mata Kuliah" />
                                     <x-text-input id="nama_mk" name="nama_mk" type="text" maxlength="120"
-                                                  class="mt-1 block w-full" :value="old('nama_mk')" required
+                                                  class="mt-1.5 block w-full" :value="old('nama_mk')" required
                                                   placeholder="mis. Pemrograman Web" />
                                     <x-input-error class="mt-1" :messages="$errors->get('nama_mk')" />
                                 </div>
@@ -123,7 +101,7 @@
                                 <div class="sm:col-span-2">
                                     <x-input-label for="sks" value="SKS" />
                                     <x-text-input id="sks" name="sks" type="number" min="1" max="6"
-                                                  x-model="newSks" class="mt-1 block w-full"
+                                                  x-model="newSks" class="mt-1.5 block w-full"
                                                   :value="old('sks', 3)" required />
                                     <x-input-error class="mt-1" :messages="$errors->get('sks')" />
                                 </div>
@@ -131,7 +109,7 @@
                                 <div class="sm:col-span-2">
                                     <x-input-label for="nilai" value="Nilai" />
                                     <select id="nilai" name="nilai" x-model="newNilai"
-                                            class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm"
+                                            class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-white shadow-sm focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40"
                                             required>
                                         @foreach ($gradeOptions as $option)
                                             <option value="{{ $option }}" @selected(old('nilai', 'A') === $option)>
@@ -142,52 +120,52 @@
                                     <x-input-error class="mt-1" :messages="$errors->get('nilai')" />
                                 </div>
 
-                                <div class="sm:col-span-2">
+                                <div class="sm:col-span-3">
                                     <x-primary-button class="w-full justify-center">Tambah</x-primary-button>
                                 </div>
                             </form>
                         </div>
                     @endif
 
-                    <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
-                        <div class="px-6 py-4 border-b border-gray-100">
-                            <h3 class="text-base font-semibold text-gray-900">Daftar Mata Kuliah</h3>
+                    <div class="gpa-card overflow-hidden">
+                        <div class="border-b border-white/10 px-6 py-4">
+                            <h3 class="text-base font-extrabold text-white">Daftar Mata Kuliah</h3>
                         </div>
 
                         @if ($semester->courseGrades->isEmpty())
-                            <div class="p-8 text-center text-sm text-gray-500">
+                            <div class="p-8 text-center text-sm text-zinc-400">
                                 Belum ada mata kuliah yang ditambahkan untuk semester ini.
                             </div>
                         @else
                             <div class="overflow-x-auto">
-                                <table class="min-w-full divide-y divide-gray-200">
-                                    <thead class="bg-gray-50">
+                                <table class="min-w-full divide-y divide-white/10 text-sm">
+                                    <thead class="bg-white/[0.03]">
                                         <tr>
-                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mata Kuliah</th>
-                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKS</th>
-                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nilai</th>
+                                            <th class="px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">Mata Kuliah</th>
+                                            <th class="px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">SKS</th>
+                                            <th class="px-6 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">Nilai</th>
                                             @if ($canEdit)
-                                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                                <th class="px-6 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Aksi</th>
                                             @endif
                                         </tr>
                                     </thead>
-                                    <tbody class="bg-white divide-y divide-gray-200">
+                                    <tbody class="divide-y divide-white/[0.06]">
                                         @foreach ($semester->courseGrades as $grade)
-                                            <tr x-data="{ editing: false }">
-                                                <td class="px-6 py-4 text-sm text-gray-900" :colspan="editing ? 3 : 1">
-                                                    <span x-show="!editing">{{ $grade->nama_mk }}</span>
+                                            <tr x-data="{ editing: false }" class="transition hover:bg-white/[0.025]">
+                                                <td class="px-6 py-4 text-white" :colspan="editing ? 3 : 1">
+                                                    <span x-show="!editing" class="font-semibold">{{ $grade->nama_mk }}</span>
                                                     @if ($canEdit)
                                                         <form x-show="editing" x-cloak id="edit-grade-{{ $grade->id }}"
                                                               action="{{ route('semesters.grades.update', [$semester, $grade]) }}"
-                                                              method="POST" class="flex flex-col sm:flex-row gap-2">
+                                                              method="POST" class="flex flex-col gap-2 sm:flex-row">
                                                             @csrf
                                                             @method('PUT')
                                                             <input type="text" name="nama_mk" value="{{ $grade->nama_mk }}" required maxlength="120"
-                                                                   class="flex-1 border-gray-300 rounded-md shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                                   class="flex-1 rounded-xl border border-white/15 bg-[#0B0C0B] text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                                                             <input type="number" name="sks" value="{{ $grade->sks }}" min="1" max="6" required
-                                                                   class="w-20 border-gray-300 rounded-md shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                                   class="w-20 rounded-xl border border-white/15 bg-[#0B0C0B] text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                                                             <select name="nilai" required
-                                                                    class="w-24 border-gray-300 rounded-md shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                                    class="w-24 rounded-xl border border-white/15 bg-[#0B0C0B] text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                                                                 @foreach ($gradeOptions as $option)
                                                                     <option value="{{ $option }}" @selected($grade->nilai === $option)>{{ $option }}</option>
                                                                 @endforeach
@@ -195,17 +173,17 @@
                                                         </form>
                                                     @endif
                                                 </td>
-                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" x-show="!editing">
+                                                <td class="whitespace-nowrap px-6 py-4 tabular-nums text-zinc-300" x-show="!editing">
                                                     {{ $grade->sks }}
                                                 </td>
-                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900" x-show="!editing">
+                                                <td class="whitespace-nowrap px-6 py-4 font-extrabold text-[#9EFF4D]" x-show="!editing">
                                                     {{ $grade->nilai }}
                                                 </td>
                                                 @if ($canEdit)
-                                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                                    <td class="whitespace-nowrap px-6 py-4 text-right text-xs font-semibold space-x-2">
                                                         <template x-if="!editing">
                                                             <span class="space-x-3">
-                                                                <button type="button" @click="editing = true" class="text-indigo-600 hover:text-indigo-900">
+                                                                <button type="button" @click="editing = true" class="text-zinc-300 hover:text-[#9EFF4D]">
                                                                     Edit
                                                                 </button>
                                                                 <form action="{{ route('semesters.grades.destroy', [$semester, $grade]) }}"
@@ -213,7 +191,7 @@
                                                                       onsubmit="return confirm('Hapus mata kuliah {{ addslashes($grade->nama_mk) }}?');">
                                                                     @csrf
                                                                     @method('DELETE')
-                                                                    <button type="submit" class="text-red-600 hover:text-red-900">
+                                                                    <button type="submit" class="text-rose-400 hover:text-rose-300">
                                                                         Hapus
                                                                     </button>
                                                                 </form>
@@ -221,10 +199,10 @@
                                                         </template>
                                                         <template x-if="editing">
                                                             <span class="space-x-2">
-                                                                <button type="submit" form="edit-grade-{{ $grade->id }}" class="text-green-700 hover:text-green-900 font-semibold">
+                                                                <button type="submit" form="edit-grade-{{ $grade->id }}" class="font-bold text-[#9EFF4D] hover:text-[#B8FF78]">
                                                                     Simpan
                                                                 </button>
-                                                                <button type="button" @click="editing = false" class="text-gray-500 hover:text-gray-800">
+                                                                <button type="button" @click="editing = false" class="text-zinc-400 hover:text-white">
                                                                     Batal
                                                                 </button>
                                                             </span>
@@ -242,9 +220,9 @@
 
                 <!-- Sidebar Upload KHS & Ajukan Verifikasi -->
                 <div class="space-y-6">
-                    <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                        <h3 class="text-base font-semibold text-gray-900">Unggah Dokumen KHS</h3>
-                        <p class="mt-1 text-xs text-gray-500">
+                    <div class="gpa-card gpa-spotlight-card p-6">
+                        <h3 class="text-base font-extrabold text-white">Unggah Dokumen KHS</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-zinc-400">
                             Format PDF, JPG, JPEG, atau PNG (maks. 2 MB). Disimpan di storage private dan hanya dapat diakses oleh kamu dan admin.
                         </p>
 
@@ -255,7 +233,7 @@
 
                                 <div>
                                     <input id="khs" name="khs" type="file" accept=".pdf,.jpg,.jpeg,.png" required
-                                           class="block w-full text-sm text-gray-700 file:mr-4 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                                           class="block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-xs text-zinc-300 file:mr-3 file:rounded-full file:border-0 file:bg-[#9EFF4D] file:px-3.5 file:py-2 file:text-xs file:font-extrabold file:text-[#060606] hover:file:bg-[#B8FF78]">
                                     <x-input-error class="mt-2" :messages="$errors->get('khs')" />
                                 </div>
 
@@ -264,42 +242,42 @@
                                 </x-primary-button>
                             </form>
                         @else
-                            <p class="mt-4 text-sm text-gray-500">
-                                Dokumen KHS tidak dapat diubah saat status semester <strong>{{ $semester->status }}</strong>.
+                            <p class="mt-4 text-xs text-zinc-400">
+                                Dokumen KHS tidak dapat diubah saat status semester <strong class="text-white">{{ $semester->status }}</strong>.
                             </p>
                         @endif
                     </div>
 
-                    <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                        <h3 class="text-base font-semibold text-gray-900">Pengajuan Verifikasi</h3>
+                    <div class="gpa-card gpa-spotlight-card p-6">
+                        <h3 class="text-base font-extrabold text-white">Pengajuan Verifikasi</h3>
 
                         @if ($canEdit)
-                            <p class="mt-1 text-xs text-gray-500">
+                            <p class="mt-1 text-xs leading-relaxed text-zinc-400">
                                 Pastikan seluruh mata kuliah sudah sesuai KHS dan dokumen KHS sudah diunggah sebelum mengajukan.
                             </p>
                             <form action="{{ route('semesters.submit', $semester) }}" method="POST" class="mt-4"
                                   onsubmit="return confirm('Ajukan Semester {{ $semester->semester_ke }} untuk diverifikasi admin? Data tidak dapat diubah selama menunggu verifikasi.');">
                                 @csrf
                                 <button type="submit"
-                                        class="w-full inline-flex justify-center items-center px-4 py-2 bg-green-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-green-700 transition">
+                                        class="gpa-magnetic inline-flex w-full items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
                                     Ajukan Verifikasi
                                 </button>
                             </form>
                         @elseif ($semester->status === \App\Models\Semester::STATUS_PENDING)
-                            <p class="mt-2 text-sm text-amber-700">
+                            <p class="mt-2 text-xs text-amber-300">
                                 Semester ini sedang menunggu verifikasi admin dan tidak dapat diubah sementara.
                             </p>
                         @elseif ($semester->status === \App\Models\Semester::STATUS_APPROVED)
-                            <p class="mt-2 text-sm text-green-700">
+                            <p class="mt-2 text-xs text-[#9EFF4D]">
                                 Semester ini telah disetujui admin dan sudah masuk ke perhitungan skor komposit.
                             </p>
                         @endif
                     </div>
 
                     @can('delete', $semester)
-                        <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                            <h3 class="text-sm font-semibold text-red-700">Hapus Semester</h3>
-                            <p class="mt-1 text-xs text-gray-500">Menghapus semester juga menghapus seluruh nilai mata kuliah dan file KHS terkait.</p>
+                        <div class="gpa-card gpa-spotlight-card border-rose-500/20 p-6">
+                            <h3 class="text-sm font-extrabold text-rose-400">Hapus Semester</h3>
+                            <p class="mt-1 text-xs text-zinc-400">Menghapus semester juga menghapus seluruh nilai mata kuliah dan file KHS terkait.</p>
                             <form action="{{ route('semesters.destroy', $semester) }}" method="POST" class="mt-4"
                                   onsubmit="return confirm('Yakin ingin menghapus Semester {{ $semester->semester_ke }}?');">
                                 @csrf

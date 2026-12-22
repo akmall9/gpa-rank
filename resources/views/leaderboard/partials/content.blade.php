@@ -1,114 +1,130 @@
-@php
-    $tierStyles = [
-        'Diamond' => 'bg-cyan-100 text-cyan-800 border-cyan-200',
-        'Gold' => 'bg-amber-100 text-amber-800 border-amber-200',
-        'Silver' => 'bg-slate-100 text-slate-700 border-slate-300',
-        'Bronze' => 'bg-orange-100 text-orange-800 border-orange-200',
-    ];
-@endphp
-
 <div class="space-y-6">
-    <!-- Filter Prodi -->
-    <div class="bg-white shadow-sm sm:rounded-lg p-5">
-        <form method="GET" action="{{ route('leaderboard.index') }}"
-              class="flex flex-col sm:flex-row sm:items-end gap-4">
-            <div class="flex-1 max-w-sm">
-                <label for="prodi_id" class="block text-sm font-medium text-gray-700">
-                    Filter Program Studi
-                </label>
-                <select id="prodi_id" name="prodi_id"
-                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    @foreach ($prodis as $prodi)
-                        <option value="{{ $prodi->id }}" @selected((int) $selectedProdiId === (int) $prodi->id)>
-                            {{ $prodi->nama }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <button type="submit"
-                        class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition">
-                    Tampilkan
-                </button>
-            </div>
-        </form>
-        @if ($selectedProdi)
-            <p class="mt-3 text-xs text-gray-500">
-                Menampilkan peringkat mahasiswa <strong>{{ $selectedProdi->nama }}</strong> yang mengaktifkan opsi tampil publik.
-                Hanya data semester dan kontribusi berstatus <strong>approved</strong> yang dihitung.
-            </p>
-        @endif
+    <!-- Filter Prodi (Pill Bar + Form Fallback) -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="gpa-pill-nav max-w-full overflow-x-auto">
+            @foreach ($prodis as $prodi)
+                <a href="{{ route('leaderboard.index', ['prodi_id' => $prodi->id]) }}"
+                   class="whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition {{ (int) $selectedProdiId === (int) $prodi->id ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
+                    {{ $prodi->nama }}
+                </a>
+            @endforeach
+        </div>
+
+        <span class="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-300">
+            🔒 Hanya mahasiswa dengan tampil publik aktif
+        </span>
     </div>
 
-    <!-- Tabel Peringkat -->
-    <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
-        @if ($rankings->isEmpty())
-            <div class="p-10 text-center">
-                <h3 class="text-base font-semibold text-gray-900">Belum ada data peringkat</h3>
-                <p class="mt-1 text-sm text-gray-500">
-                    Belum ada mahasiswa pada program studi ini yang tampil di leaderboard publik.
-                </p>
-            </div>
-        @else
+    @if ($selectedProdi)
+        <p class="text-xs text-zinc-400">
+            Menampilkan peringkat <strong class="text-white">{{ $selectedProdi->nama }}</strong> — hanya semester & kontribusi berstatus
+            <strong class="text-[#9EFF4D]">approved</strong> yang masuk perhitungan skor.
+        </p>
+    @endif
+
+    @if ($rankings->isEmpty())
+        <x-empty-state
+            title="Belum ada data peringkat"
+            description="Belum ada mahasiswa pada program studi ini yang tampil di leaderboard publik."
+        />
+    @else
+        <!-- Top 3 Podium Cards -->
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            @foreach ($rankings->take(3) as $top)
+                @php $isFirst = $top['rank'] === 1; @endphp
+                <div
+                    class="gpa-card gpa-spotlight-card flex flex-col justify-between gap-4 p-5 {{ $isFirst ? 'border-[#9EFF4D]/45' : '' }}"
+                    @if ($isFirst)
+                        style="background: radial-gradient(circle at 95% 0%, rgba(158, 255, 77, 0.16), transparent 55%), #111211;"
+                    @endif
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="rounded-full px-3 py-1 text-xs font-extrabold tabular-nums {{ $isFirst ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'bg-white/10 text-white' }}">
+                            #{{ $top['rank'] }}
+                        </span>
+                        <x-tier-badge :tier="$top['score']['tier']" size="sm" />
+                    </div>
+
+                    <div class="flex items-end justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="truncate text-base font-extrabold text-white">
+                                {{ $top['user']->name }}
+                                @if (auth()->check() && auth()->id() === $top['user']->id)
+                                    <span class="ms-1 text-xs font-bold text-[#9EFF4D]">(Kamu)</span>
+                                @endif
+                            </div>
+                            <div class="text-xs text-zinc-400">
+                                Angkatan {{ $top['user']->angkatan ?? '-' }}
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold leading-none tabular-nums text-[#9EFF4D]">
+                            {{ number_format($top['score']['total'], 2) }}
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <!-- Tabel Peringkat Lengkap -->
+        <div class="gpa-card overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+                <table class="min-w-full divide-y divide-white/10 text-sm">
+                    <thead class="bg-white/[0.03]">
                         <tr>
-                            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Peringkat</th>
-                            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Angkatan</th>
-                            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Skor Total</th>
-                            <th class="px-5 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
-                            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Akademik (40%)</th>
-                            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Progres (25%)</th>
-                            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Konsistensi (15%)</th>
-                            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Kontribusi (20%)</th>
+                            <th class="px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">#</th>
+                            <th class="px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">Mahasiswa</th>
+                            <th class="px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-400">Angkatan</th>
+                            <th class="px-5 py-3.5 text-center text-[11px] font-bold uppercase tracking-wider text-zinc-400">Tier</th>
+                            <th class="px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Akademik</th>
+                            <th class="px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Progres</th>
+                            <th class="px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Konsistensi</th>
+                            <th class="px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Kontribusi</th>
+                            <th class="px-5 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
+                    <tbody class="divide-y divide-white/[0.06]">
                         @foreach ($rankings as $row)
                             @php
-                                $tier = $row['score']['tier'];
                                 $isCurrentUser = auth()->check() && auth()->id() === $row['user']->id;
                             @endphp
-                            <tr class="{{ $isCurrentUser ? 'bg-indigo-50/60' : 'hover:bg-gray-50' }}">
-                                <td class="px-5 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                            <tr class="transition {{ $isCurrentUser ? 'bg-[#9EFF4D]/[0.07]' : 'hover:bg-white/[0.025]' }}">
+                                <td class="whitespace-nowrap px-5 py-4 font-extrabold tabular-nums text-white">
                                     #{{ $row['rank'] }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                <td class="whitespace-nowrap px-5 py-4 font-bold text-white">
                                     {{ $row['user']->name }}
                                     @if ($isCurrentUser)
-                                        <span class="ms-1 text-xs font-semibold text-indigo-600">(Kamu)</span>
+                                        <span class="ms-1.5 rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#9EFF4D]">
+                                            Kamu
+                                        </span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-sm text-gray-600">
+                                <td class="whitespace-nowrap px-5 py-4 tabular-nums text-zinc-400">
                                     {{ $row['user']->angkatan ?? '-' }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-sm font-bold text-indigo-700">
-                                    {{ number_format($row['score']['total'], 2) }}
+                                <td class="whitespace-nowrap px-5 py-4 text-center">
+                                    <x-tier-badge :tier="$row['score']['tier']" size="sm" />
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-center">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $tierStyles[$tier] ?? 'bg-gray-100 text-gray-700 border-gray-200' }}">
-                                        {{ $tier }}
-                                    </span>
-                                </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-sm text-gray-700">
+                                <td class="whitespace-nowrap px-5 py-4 text-right tabular-nums text-zinc-300">
                                     {{ number_format($row['score']['akademik'], 2) }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-sm text-gray-700">
+                                <td class="whitespace-nowrap px-5 py-4 text-right tabular-nums text-zinc-300">
                                     {{ number_format($row['score']['progres'], 2) }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-sm text-gray-700">
+                                <td class="whitespace-nowrap px-5 py-4 text-right tabular-nums text-zinc-300">
                                     {{ number_format($row['score']['konsistensi'], 2) }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-sm text-gray-700">
+                                <td class="whitespace-nowrap px-5 py-4 text-right tabular-nums text-zinc-300">
                                     {{ number_format($row['score']['kontribusi'], 2) }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right text-base font-extrabold tabular-nums text-[#9EFF4D]">
+                                    {{ number_format($row['score']['total'], 2) }}
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-        @endif
-    </div>
+        </div>
+    @endif
 </div>
