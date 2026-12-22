@@ -1,21 +1,41 @@
 <?php
 
+use App\Http\Controllers\ContributionController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProdiController;
+use App\Http\Controllers\VerifikasiController;
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
 | Routes M Daffa Haydar A — Kontribusi, Panel Admin (Verifikasi & Prodi) & Dashboard
 |--------------------------------------------------------------------------
 | Pemilik   : M Daffa Haydar A (L200240142) — branch: feature/kontribusi
 | Kontrak   : Lihat AGENTS.md dan docs/jobdesk/anggota-3.md
-|
-| Route yang didaftarkan di file ini:
-| - GET      /dashboard                                       -> dashboard                         (auth, verified)
-| - RESOURCE /contributions                                   -> contributions.*                   (auth, role:mahasiswa)
-| - GET      /contributions/{contribution}/bukti              -> contributions.bukti.download      (auth; cek ContributionPolicy::view)
-| - GET      /admin/verifikasi                                -> admin.verifikasi.index            (auth, role:admin)
-| - PATCH    /admin/verifikasi/semesters/{semester}           -> admin.verifikasi.semester         (auth, role:admin)
-| - PATCH    /admin/verifikasi/contributions/{contribution}   -> admin.verifikasi.contribution     (auth, role:admin)
-| - RESOURCE /admin/prodis (except show)                      -> admin.prodis.*                    (auth, role:admin)
-|
-| Catatan: Saat mendaftarkan route /dashboard di sini, hapus closure placeholder
-| /dashboard yang ada di routes/web.php (hanya saat PR Daffa).
 */
+
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+    Route::resource('contributions', ContributionController::class);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/contributions/{contribution}/bukti', [ContributionController::class, 'downloadBukti'])
+        ->name('contributions.bukti.download');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/verifikasi', [VerifikasiController::class, 'index'])
+        ->name('verifikasi.index');
+
+    Route::patch('/verifikasi/semesters/{semester}', [VerifikasiController::class, 'verifikasiSemester'])
+        ->name('verifikasi.semester');
+
+    Route::patch('/verifikasi/contributions/{contribution}', [VerifikasiController::class, 'verifikasiContribution'])
+        ->name('verifikasi.contribution');
+
+    Route::resource('prodis', ProdiController::class)->except(['show']);
+});
