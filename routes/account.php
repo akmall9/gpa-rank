@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 | Routes Anggota 1 — Fondasi, Akun, Prodi & Leaderboard
 |--------------------------------------------------------------------------
-| Pemilik   : Anggota 1 (Ahsanu Amal) — branch: feature/setup-auth
+| Pemilik   : Anggota 1 (TBD — perlu pembagian ulang) — branch: feature/setup-auth
 | Kontrak   : Lihat AGENTS.md dan docs/jobdesk/anggota-1.md
 |
 | Route yang didaftarkan di file ini:

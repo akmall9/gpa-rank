@@ -1,6 +1,6 @@
 # Jobdesk Anggota 1 — Fondasi, Akun, Prodi & Leaderboard
 
-- **Pemilik:** Ahsanu Amal (`L200240101`)
+- **Pemilik:** *TBD — perlu pembagian ulang* *(sebelumnya Ahsanu Amal `L200240101`, berpindah ke peran [UI/UX](ui-ux.md))*
 - **Branch:** `feature/setup-auth`
 - **Dokumen Kontrak Global:** Baca [../../AGENTS.md](../../AGENTS.md) terlebih dahulu.
 

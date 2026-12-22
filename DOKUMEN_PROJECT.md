@@ -18,9 +18,11 @@
 
 | No | Nama | NIM | Peran |
 | --- | --- | --- | --- |
-| 1 | Ahsanu Amal | L200240101 | Anggota 1 (Fondasi & Akun) |
+| 1 | Ahsanu Amal | L200240101 | UI/UX (Design System, Layout & Komponen Blade) *(sebelumnya fondasi awal Anggota 1)* |
 | 2 | Gandhi Probo P | L200240128 | Anggota 2 (Akademik) |
 | 3 | M Daffa Haydar A | L200240142 | Anggota 3 (Kontribusi & Verifikasi) |
+
+> **Catatan pembagian ulang:** Setup fondasi awal Anggota 1 (repo, Breeze, middleware `role`, migrasi, seeder) sudah selesai dikerjakan oleh Ahsanu Amal. Sisa tugas backend **Anggota 1** (CRUD Prodi, perluasan Profil/Registrasi, Leaderboard) ditandai **perlu pembagian ulang**.
 
 ### 1.3 Deskripsi Aplikasi
 
@@ -95,13 +97,14 @@ Integrasi dengan STAR/LMS, scraping data nilai, dan fitur sosial tidak termasuk 
 
 ### 2.1 Pembagian Tugas
 
-| Anggota | Modul CRUD | Fitur Tambahan | Tabel | File Utama |
+| Peran | Modul CRUD | Fitur Tambahan | Tabel | File Utama |
 | --- | --- | --- | --- | --- |
-| Anggota 1 (Fondasi & Akun) | CRUD Prodi (admin) | Setup repo, Breeze, middleware `role`, seeder, profil + toggle `tampil_publik`, Leaderboard | `users`, `prodis` | `ProdiController`, `App\Http\Middleware\Role`, `LeaderboardController`, `ProfileController` |
-| Anggota 2 (Akademik) | CRUD Semester + Mata Kuliah | Input nilai dinamis, IPS otomatis, upload KHS private, `SemesterPolicy`, ajukan verifikasi, `ScoreService` + unit test | `semesters`, `course_grades` | `SemesterController`, `CourseGradeController`, `SemesterPolicy`, `ScoreService` |
-| Anggota 3 (Kontribusi & Verifikasi) | CRUD Kontribusi | Upload bukti private, panel admin verifikasi (semester & kontribusi), flag validasi otomatis, Dashboard | `contributions` | `ContributionController`, `VerifikasiController`, `ContributionPolicy`, `DashboardController` |
+| UI/UX — Ahsanu Amal | — | Design system Tailwind, komponen Blade reusable (tier/status/score card/alert/empty state/flag), landing page `welcome.blade.php`, layout publik & auth | — | `tailwind.config.js`, `resources/views/layouts/*`, `resources/views/components/*`, `resources/views/welcome.blade.php`, `resources/views/auth/*` |
+| Anggota 1 (Fondasi & Akun) — *TBD (perlu pembagian ulang)* | CRUD Prodi (admin) | Setup repo *(selesai)*, Breeze *(selesai)*, middleware `role` *(selesai)*, seeder *(selesai)*, profil + toggle `tampil_publik`, Leaderboard | `users`, `prodis` | `ProdiController`, `App\Http\Middleware\Role`, `LeaderboardController`, `ProfileController` |
+| Anggota 2 (Akademik) — Gandhi Probo P | CRUD Semester + Mata Kuliah | Input nilai dinamis, IPS otomatis, upload KHS private, `SemesterPolicy`, ajukan verifikasi, `ScoreService` + unit test | `semesters`, `course_grades` | `SemesterController`, `CourseGradeController`, `SemesterPolicy`, `ScoreService` |
+| Anggota 3 (Kontribusi & Verifikasi) — M Daffa Haydar A | CRUD Kontribusi | Upload bukti private, panel admin verifikasi (semester & kontribusi), flag validasi otomatis, Dashboard | `contributions` | `ContributionController`, `VerifikasiController`, `ContributionPolicy`, `DashboardController` |
 
-> **Panduan detail untuk AI agent tiap anggota:** lihat [AGENTS.md](AGENTS.md), [docs/jobdesk/anggota-1.md](docs/jobdesk/anggota-1.md), [docs/jobdesk/anggota-2.md](docs/jobdesk/anggota-2.md), dan [docs/jobdesk/anggota-3.md](docs/jobdesk/anggota-3.md).
+> **Panduan detail untuk AI agent tiap anggota:** lihat [AGENTS.md](AGENTS.md), [docs/jobdesk/ui-ux.md](docs/jobdesk/ui-ux.md), [docs/jobdesk/anggota-1.md](docs/jobdesk/anggota-1.md), [docs/jobdesk/anggota-2.md](docs/jobdesk/anggota-2.md), dan [docs/jobdesk/anggota-3.md](docs/jobdesk/anggota-3.md).
 
 ### 2.2 Tanggung Jawab Modul
 
