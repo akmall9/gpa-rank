@@ -27,6 +27,7 @@ class Contribution extends Model
         'tingkat',
         'bukti_path',
         'status',
+        'catatan_verifikator',
     ];
 
     public function user(): BelongsTo

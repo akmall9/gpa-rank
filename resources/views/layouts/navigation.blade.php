@@ -15,6 +15,40 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @if (Route::has('leaderboard.index'))
+                        <x-nav-link :href="route('leaderboard.index')" :active="request()->routeIs('leaderboard.*')">
+                            {{ __('Leaderboard') }}
+                        </x-nav-link>
+                    @endif
+
+                    @if (Auth::user()->role === \App\Models\User::ROLE_MAHASISWA)
+                        @if (Route::has('semesters.index'))
+                            <x-nav-link :href="route('semesters.index')" :active="request()->routeIs('semesters.*')">
+                                {{ __('Semester & Nilai') }}
+                            </x-nav-link>
+                        @endif
+
+                        @if (Route::has('contributions.index'))
+                            <x-nav-link :href="route('contributions.index')" :active="request()->routeIs('contributions.*')">
+                                {{ __('Kontribusi') }}
+                            </x-nav-link>
+                        @endif
+                    @endif
+
+                    @if (Auth::user()->role === \App\Models\User::ROLE_ADMIN)
+                        @if (Route::has('admin.verifikasi.index'))
+                            <x-nav-link :href="route('admin.verifikasi.index')" :active="request()->routeIs('admin.verifikasi.*')">
+                                {{ __('Verifikasi') }}
+                            </x-nav-link>
+                        @endif
+
+                        @if (Route::has('admin.prodis.index'))
+                            <x-nav-link :href="route('admin.prodis.index')" :active="request()->routeIs('admin.prodis.*')">
+                                {{ __('Prodi') }}
+                            </x-nav-link>
+                        @endif
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +104,40 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @if (Route::has('leaderboard.index'))
+                <x-responsive-nav-link :href="route('leaderboard.index')" :active="request()->routeIs('leaderboard.*')">
+                    {{ __('Leaderboard') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if (Auth::user()->role === \App\Models\User::ROLE_MAHASISWA)
+                @if (Route::has('semesters.index'))
+                    <x-responsive-nav-link :href="route('semesters.index')" :active="request()->routeIs('semesters.*')">
+                        {{ __('Semester & Nilai') }}
+                    </x-responsive-nav-link>
+                @endif
+
+                @if (Route::has('contributions.index'))
+                    <x-responsive-nav-link :href="route('contributions.index')" :active="request()->routeIs('contributions.*')">
+                        {{ __('Kontribusi') }}
+                    </x-responsive-nav-link>
+                @endif
+            @endif
+
+            @if (Auth::user()->role === \App\Models\User::ROLE_ADMIN)
+                @if (Route::has('admin.verifikasi.index'))
+                    <x-responsive-nav-link :href="route('admin.verifikasi.index')" :active="request()->routeIs('admin.verifikasi.*')">
+                        {{ __('Verifikasi') }}
+                    </x-responsive-nav-link>
+                @endif
+
+                @if (Route::has('admin.prodis.index'))
+                    <x-responsive-nav-link :href="route('admin.prodis.index')" :active="request()->routeIs('admin.prodis.*')">
+                        {{ __('Prodi') }}
+                    </x-responsive-nav-link>
+                @endif
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
