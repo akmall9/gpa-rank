@@ -84,7 +84,7 @@ Tier = penetapan tingkat berdasarkan Skor Akhir
 - Breeze dengan Blade
 - MySQL/SQLite
 - Tailwind CSS
-- Pest/PHPUnit
+- PHPUnit (`^11.0.1`)
 - Git
 
 ### 1.8 Batasan Cakupan
@@ -97,9 +97,11 @@ Integrasi dengan STAR/LMS, scraping data nilai, dan fitur sosial tidak termasuk 
 
 | Anggota | Modul CRUD | Fitur Tambahan | Tabel | File Utama |
 | --- | --- | --- | --- | --- |
-| Anggota 1 (Fondasi & Akun) | CRUD Prodi (admin) | Setup repo, Breeze, role & middleware, seeder, profil + toggle tampil_publik, Leaderboard | users, prodis | ProdiController, RoleMiddleware, LeaderboardController, ProfileController |
-| Anggota 2 (Akademik) | CRUD Semester + Mata Kuliah | Input nilai dinamis, IPS otomatis, upload KHS private, SemesterPolicy, ajukan verifikasi, ScoreService + unit test | semesters, course_grades | SemesterController, CourseGradeController, SemesterPolicy, ScoreService |
-| Anggota 3 (Kontribusi & Verifikasi) | CRUD Kontribusi | Upload bukti, panel admin verifikasi (semester & kontribusi), flag validasi otomatis, Dashboard | contributions | ContributionController, VerifikasiController, ContributionPolicy, DashboardController |
+| Anggota 1 (Fondasi & Akun) | CRUD Prodi (admin) | Setup repo, Breeze, middleware `role`, seeder, profil + toggle `tampil_publik`, Leaderboard | `users`, `prodis` | `ProdiController`, `App\Http\Middleware\Role`, `LeaderboardController`, `ProfileController` |
+| Anggota 2 (Akademik) | CRUD Semester + Mata Kuliah | Input nilai dinamis, IPS otomatis, upload KHS private, `SemesterPolicy`, ajukan verifikasi, `ScoreService` + unit test | `semesters`, `course_grades` | `SemesterController`, `CourseGradeController`, `SemesterPolicy`, `ScoreService` |
+| Anggota 3 (Kontribusi & Verifikasi) | CRUD Kontribusi | Upload bukti private, panel admin verifikasi (semester & kontribusi), flag validasi otomatis, Dashboard | `contributions` | `ContributionController`, `VerifikasiController`, `ContributionPolicy`, `DashboardController` |
+
+> **Panduan detail untuk AI agent tiap anggota:** lihat [AGENTS.md](AGENTS.md), [docs/jobdesk/anggota-1.md](docs/jobdesk/anggota-1.md), [docs/jobdesk/anggota-2.md](docs/jobdesk/anggota-2.md), dan [docs/jobdesk/anggota-3.md](docs/jobdesk/anggota-3.md).
 
 ### 2.2 Tanggung Jawab Modul
 
@@ -123,16 +125,21 @@ Anggota 1 menyelesaikan setup lebih dulu karena role, middleware, dan struktur r
 ```php
 public function hitung(User $user): array
 
-// Kunci array yang dikembalikan:
+// Kunci array yang dikembalikan (skala 0.00 - 100.00):
 // [
 //     'total'       => skor komposit,
-//     'tier'        => nama tier,
+//     'tier'        => 'Bronze' | 'Silver' | 'Gold' | 'Diamond',
 //     'akademik'    => skor komponen akademik,
 //     'progres'     => skor komponen progres,
 //     'konsistensi' => skor komponen konsistensi,
 //     'kontribusi'  => skor komponen kontribusi,
 // ]
+
+public function hitungIps(Semester $semester): float
+// IPS berbobot SKS untuk satu semester (0.00 jika belum ada MK / total SKS = 0)
 ```
+
+Rincian bobot nilai huruf, formula tiap komponen, dan ambang tier dikunci di [AGENTS.md](AGENTS.md#5-kontrak-scoreservice-dikerjakan-anggota-2-dipakai-anggota-1--3).
 
 ### 2.5 Jadwal Pengerjaan
 
@@ -190,19 +197,19 @@ RELASI
 KOLOM PENTING
 
 [prodis]                  [users]
-+----+----------------+   +----+-----------+-----------+--------+-----------+------------------+
-| id | nama           |   | id | prodi_id  | name      | email  | role     | tampil_publik    |
-+----+----------------+   +----+-----------+-----------+--------+-----------+------------------+
++----+----------------+   +----+----------+------+-------+------+----------+---------------+
+| id | nama           |   | id | prodi_id | name | email | role | angkatan | tampil_publik |
++----+----------------+   +----+----------+------+-------+------+----------+---------------+
 
-[semesters]                              [course_grades]
-+----+---------+--------------+--------+  +----+-------------+--------+-----+-------+
-| id | user_id | semester_ke | status |  | id | semester_id | nama_mk | sks | nilai |
-+----+---------+--------------+--------+  +----+-------------+--------+-----+-------+
+[semesters]                                                               [course_grades]
++----+---------+-------------+--------+----------+---------------------+  +----+-------------+---------+-----+-------+
+| id | user_id | semester_ke | status | khs_path | catatan_verifikator |  | id | semester_id | nama_mk | sks | nilai |
++----+---------+-------------+--------+----------+---------------------+  +----+-------------+---------+-----+-------+
 
 [contributions]
-+----+---------+--------+----------+--------+-----------+--------+--------+
-| id | user_id | judul  | kategori | tingkat| bukti_path | status | catatan|
-+----+---------+--------+----------+--------+-----------+--------+--------+
++----+---------+-------+----------+---------+------------+--------+---------------------+
+| id | user_id | judul | kategori | tingkat | bukti_path | status | catatan_verifikator |
++----+---------+-------+----------+---------+------------+--------+---------------------+
 ```
 
 Catatan: `users.prodi_id` merujuk ke `prodis.id`, `semesters.user_id` dan `contributions.user_id` merujuk ke `users.id`, serta `course_grades.semester_id` merujuk ke `semesters.id`.

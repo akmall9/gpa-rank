@@ -20,12 +20,16 @@ GPA Rank adalah website peringkat prestasi mahasiswa yang menilai mahasiswa mela
 - Laravel 11 dan Breeze (Blade)
 - MySQL/SQLite
 - Tailwind CSS
-- Pest/PHPUnit
+- PHPUnit (`^11.0.1`)
 - Git
 
 ## Dokumentasi
 
-Rancangan lengkap project, pembagian tugas, rumus skor, dan rancangan database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
+- Rancangan lengkap project, pembagian tugas, rumus skor, dan rancangan database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
+- Kontrak teknis dan panduan kerja AI agent tiap anggota ada di [AGENTS.md](AGENTS.md):
+  - [Jobdesk Anggota 1 (Fondasi, Akun, Prodi & Leaderboard)](docs/jobdesk/anggota-1.md)
+  - [Jobdesk Anggota 2 (Akademik & ScoreService)](docs/jobdesk/anggota-2.md)
+  - [Jobdesk Anggota 3 (Kontribusi, Verifikasi & Dashboard)](docs/jobdesk/anggota-3.md)
 
 ## Menjalankan Project
 
