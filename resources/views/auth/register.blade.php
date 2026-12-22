@@ -16,6 +16,28 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <!-- Program Studi -->
+        <div class="mt-4">
+            <x-input-label for="prodi_id" value="Program Studi (Opsional)" />
+            <select id="prodi_id" name="prodi_id"
+                    class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                <option value="">-- Pilih Program Studi --</option>
+                @foreach ($prodis as $prodi)
+                    <option value="{{ $prodi->id }}" @selected((string) old('prodi_id') === (string) $prodi->id)>
+                        {{ $prodi->nama }}
+                    </option>
+                @endforeach
+            </select>
+            <x-input-error :messages="$errors->get('prodi_id')" class="mt-2" />
+        </div>
+
+        <!-- Angkatan -->
+        <div class="mt-4">
+            <x-input-label for="angkatan" value="Angkatan (Opsional)" />
+            <x-text-input id="angkatan" class="block mt-1 w-full" type="number" min="2000" max="2100" name="angkatan" :value="old('angkatan')" placeholder="mis. 2024" />
+            <x-input-error :messages="$errors->get('angkatan')" class="mt-2" />
+        </div>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />

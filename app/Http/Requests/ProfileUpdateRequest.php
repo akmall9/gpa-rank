@@ -26,6 +26,9 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'prodi_id' => ['nullable', 'exists:prodis,id'],
+            'angkatan' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'tampil_publik' => ['sometimes', 'boolean'],
         ];
     }
 }
