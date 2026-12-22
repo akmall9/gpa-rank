@@ -1,21 +1,41 @@
 <?php
 
+use App\Http\Controllers\CourseGradeController;
+use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\SemesterController;
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
 | Routes Gandhi Probo P — Akademik, Nilai, KHS & Leaderboard
 |--------------------------------------------------------------------------
 | Pemilik   : Gandhi Probo P (L200240128) — branch: feature/semester-nilai
 | Kontrak   : Lihat AGENTS.md dan docs/jobdesk/anggota-2.md
-|
-| Route yang didaftarkan di file ini:
-| - RESOURCE  /semesters                                     -> semesters.*              (auth, role:mahasiswa)
-| - POST      /semesters/{semester}/khs                      -> semesters.khs.upload     (auth, role:mahasiswa)
-| - GET       /semesters/{semester}/khs                      -> semesters.khs.download   (auth; cek SemesterPolicy::view)
-| - POST      /semesters/{semester}/submit                   -> semesters.submit         (auth, role:mahasiswa)
-| - POST      /semesters/{semester}/grades                   -> semesters.grades.store   (auth, role:mahasiswa)
-| - PUT/PATCH /semesters/{semester}/grades/{courseGrade}     -> semesters.grades.update  (auth, role:mahasiswa)
-| - DELETE    /semesters/{semester}/grades/{courseGrade}     -> semesters.grades.destroy (auth, role:mahasiswa)
-| - GET       /leaderboard                                   -> leaderboard.index        (publik, tanpa auth)
-|
-| Catatan: /profile tetap berada di routes/web.php (dikelola Gandhi).
 */
+
+Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+    Route::resource('semesters', SemesterController::class);
+
+    Route::post('/semesters/{semester}/khs', [SemesterController::class, 'uploadKhs'])
+        ->name('semesters.khs.upload');
+
+    Route::post('/semesters/{semester}/submit', [SemesterController::class, 'submit'])
+        ->name('semesters.submit');
+
+    Route::post('/semesters/{semester}/grades', [CourseGradeController::class, 'store'])
+        ->name('semesters.grades.store');
+
+    Route::match(['put', 'patch'], '/semesters/{semester}/grades/{courseGrade}', [CourseGradeController::class, 'update'])
+        ->name('semesters.grades.update');
+
+    Route::delete('/semesters/{semester}/grades/{courseGrade}', [CourseGradeController::class, 'destroy'])
+        ->name('semesters.grades.destroy');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/semesters/{semester}/khs', [SemesterController::class, 'downloadKhs'])
+        ->name('semesters.khs.download');
+});
+
+Route::get('/leaderboard', [LeaderboardController::class, 'index'])
+    ->name('leaderboard.index');
