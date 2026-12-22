@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\SemesterRequest;
+use App\Models\Semester;
+use App\Services\ScoreService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class SemesterController extends Controller
+{
+    public function index(Request $request, ScoreService $scoreService): View
+    {
+        $semesters = $request->user()
+            ->semesters()
+            ->with('courseGrades')
+            ->orderBy('semester_ke')
+            ->get()
+            ->map(function (Semester $semester) use ($scoreService) {
+                $semester->ips = $scoreService->hitungIps($semester);
+                $semester->total_sks = (int) $semester->courseGrades->sum('sks');
+
+                return $semester;
+            });
+
+        return view('semesters.index', [
+            'semesters' => $semesters,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('semesters.create');
+    }
+
+    public function store(SemesterRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $semester = $request->user()->semesters()->create([
+            'semester_ke' => $data['semester_ke'],
+            'status' => Semester::STATUS_DRAFT,
+        ]);
+
+        return redirect()
+            ->route('semesters.show', $semester)
+            ->with('success', "Semester {$semester->semester_ke} berhasil ditambahkan.");
+    }
+
+    public function show(Semester $semester, ScoreService $scoreService): View
+    {
+        Gate::authorize('view', $semester);
+
+        $semester->load(['courseGrades' => fn ($query) => $query->orderBy('id')]);
+
+        $ips = $scoreService->hitungIps($semester);
+        $totalSks = (int) $semester->courseGrades->sum('sks');
+
+        return view('semesters.show', [
+            'semester' => $semester,
+            'ips' => $ips,
+            'totalSks' => $totalSks,
+            'canEdit' => Gate::allows('update', $semester),
+        ]);
+    }
+
+    public function edit(Semester $semester): View
+    {
+        Gate::authorize('update', $semester);
+
+        return view('semesters.edit', [
+            'semester' => $semester,
+        ]);
+    }
+
+    public function update(SemesterRequest $request, Semester $semester): RedirectResponse
+    {
+        Gate::authorize('update', $semester);
+
+        $semester->update([
+            'semester_ke' => $request->validated('semester_ke'),
+        ]);
+
+        return redirect()
+            ->route('semesters.show', $semester)
+            ->with('success', 'Data semester berhasil diperbarui.');
+    }
+
+    public function destroy(Semester $semester): RedirectResponse
+    {
+        Gate::authorize('delete', $semester);
+
+        if ($semester->khs_path && Storage::disk('local')->exists($semester->khs_path)) {
+            Storage::disk('local')->delete($semester->khs_path);
+        }
+
+        $semester->delete();
+
+        return redirect()
+            ->route('semesters.index')
+            ->with('success', 'Semester berhasil dihapus.');
+    }
+
+    public function uploadKhs(Request $request, Semester $semester): RedirectResponse
+    {
+        Gate::authorize('update', $semester);
+
+        $request->validate([
+            'khs' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+        ], [
+            'khs.required' => 'File KHS wajib dipilih.',
+            'khs.mimes' => 'Format file KHS harus PDF, JPG, JPEG, atau PNG.',
+            'khs.max' => 'Ukuran file KHS maksimal 2 MB.',
+        ]);
+
+        $file = $request->file('khs');
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension());
+        $filename = sprintf('semester-%d-%s.%s', $semester->semester_ke, Str::uuid(), $extension);
+        $directory = "khs/{$semester->user_id}";
+
+        $path = $file->storeAs($directory, $filename, 'local');
+
+        $oldPath = $semester->khs_path;
+        $semester->update([
+            'khs_path' => $path,
+        ]);
+
+        if ($oldPath && $oldPath !== $path && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return redirect()
+            ->route('semesters.show', $semester)
+            ->with('success', 'Dokumen KHS berhasil diunggah.');
+    }
+
+    public function downloadKhs(Semester $semester): StreamedResponse
+    {
+        Gate::authorize('view', $semester);
+
+        if (blank($semester->khs_path) || ! Storage::disk('local')->exists($semester->khs_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->download($semester->khs_path);
+    }
+
+    public function submit(Semester $semester): RedirectResponse
+    {
+        Gate::authorize('submit', $semester);
+
+        if ($semester->courseGrades()->count() === 0) {
+            return redirect()
+                ->route('semesters.show', $semester)
+                ->with('error', 'Minimal harus ada 1 mata kuliah sebelum mengajukan verifikasi.');
+        }
+
+        if (blank($semester->khs_path)) {
+            return redirect()
+                ->route('semesters.show', $semester)
+                ->with('error', 'Dokumen KHS wajib diunggah sebelum mengajukan verifikasi.');
+        }
+
+        $semester->update([
+            'status' => Semester::STATUS_PENDING,
+            'catatan_verifikator' => null,
+        ]);
+
+        return redirect()
+            ->route('semesters.show', $semester)
+            ->with('success', 'Semester berhasil diajukan untuk verifikasi admin.');
+    }
+}

@@ -47,6 +47,40 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="prodi_id" value="Program Studi" />
+            <select id="prodi_id" name="prodi_id"
+                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                <option value="">-- Pilih Program Studi --</option>
+                @foreach ($prodis as $prodi)
+                    <option value="{{ $prodi->id }}" @selected((string) old('prodi_id', $user->prodi_id) === (string) $prodi->id)>
+                        {{ $prodi->nama }}
+                    </option>
+                @endforeach
+            </select>
+            <x-input-error class="mt-2" :messages="$errors->get('prodi_id')" />
+        </div>
+
+        <div>
+            <x-input-label for="angkatan" value="Angkatan" />
+            <x-text-input id="angkatan" name="angkatan" type="number" min="2000" max="2100"
+                          class="mt-1 block w-full" :value="old('angkatan', $user->angkatan)"
+                          placeholder="mis. 2024" />
+            <x-input-error class="mt-2" :messages="$errors->get('angkatan')" />
+        </div>
+
+        <div class="flex items-start gap-3">
+            <input type="hidden" name="tampil_publik" value="0">
+            <input id="tampil_publik" name="tampil_publik" type="checkbox" value="1"
+                   class="mt-1 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                   @checked((bool) old('tampil_publik', $user->tampil_publik))>
+            <label for="tampil_publik" class="text-sm text-gray-700">
+                <span class="font-medium text-gray-900">Tampilkan profil saya di Leaderboard publik</span>
+                <span class="block text-xs text-gray-500">Nonaktifkan jika kamu tidak ingin nama dan skormu tampil pada peringkat per prodi.</span>
+            </label>
+        </div>
+        <x-input-error class="mt-2" :messages="$errors->get('tampil_publik')" />
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

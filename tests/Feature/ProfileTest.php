@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Prodi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -95,5 +96,54 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_profile_can_update_prodi_angkatan_dan_tampil_publik(): void
+    {
+        $prodi = Prodi::create(['nama' => 'Teknik Informatika']);
+        $user = User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+            'tampil_publik' => true,
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Gandhi',
+                'email' => $user->email,
+                'prodi_id' => $prodi->id,
+                'angkatan' => 2024,
+                'tampil_publik' => '0',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertSame($prodi->id, $user->prodi_id);
+        $this->assertSame(2024, $user->angkatan);
+        $this->assertFalse($user->tampil_publik);
+    }
+
+    public function test_role_cannot_be_changed_via_profile_update(): void
+    {
+        $user = User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Mahasiswa Biasa',
+                'email' => $user->email,
+                'role' => User::ROLE_ADMIN,
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame(User::ROLE_MAHASISWA, $user->refresh()->role);
     }
 }
