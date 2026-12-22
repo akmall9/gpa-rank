@@ -18,3 +18,6 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/account.php';
+require __DIR__.'/academic.php';
+require __DIR__.'/contributions.php';
