@@ -1,3 +1,144 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        color-scheme: dark;
+    }
+
+    body {
+        background-color: #060606;
+        color: #ffffff;
+    }
+}
+
+@layer components {
+    .gpa-canvas {
+        background:
+            radial-gradient(ellipse 55% 48% at 74% 26%, rgba(158, 255, 77, 0.14), transparent 68%),
+            radial-gradient(ellipse 40% 35% at 22% 22%, rgba(158, 255, 77, 0.07), transparent 70%),
+            #060606;
+    }
+
+    .gpa-glow-word {
+        color: #f4ffe8;
+        text-shadow:
+            0 0 22px rgba(158, 255, 77, 0.65),
+            0 0 54px rgba(158, 255, 77, 0.35);
+    }
+
+    .gpa-pill-nav {
+        @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur-md;
+    }
+
+    .gpa-card {
+        @apply rounded-3xl border border-white/10 bg-[#111211];
+    }
+
+    .gpa-spotlight-card {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .gpa-spotlight-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: radial-gradient(
+            280px circle at var(--mx, -999px) var(--my, -999px),
+            rgba(158, 255, 77, 0.15),
+            transparent 65%
+        );
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .gpa-spotlight-card:hover::before {
+        opacity: 1;
+    }
+
+    .gpa-spotlight-card > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .gpa-glass-pill {
+        background: linear-gradient(135deg, rgba(158, 255, 77, 0.16), rgba(20, 24, 18, 0.68));
+        @apply rounded-full border border-white/20 backdrop-blur-lg shadow-xl;
+    }
+
+    .gpa-bar-track {
+        @apply h-2 w-full overflow-hidden rounded-full bg-white/10;
+    }
+
+    .gpa-bar-fill {
+        @apply h-full rounded-full bg-[#9EFF4D];
+        box-shadow: 0 0 14px rgba(158, 255, 77, 0.5);
+    }
+}
+
+/* Ambient mouse-tracking spotlight (tanpa cursor ring) */
+#gpa-cursor-spotlight {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 560px;
+    height: 560px;
+    margin: -280px 0 0 -280px;
+    border-radius: 9999px;
+    background: radial-gradient(
+        circle,
+        rgba(158, 255, 77, 0.13) 0%,
+        rgba(158, 255, 77, 0.04) 38%,
+        transparent 70%
+    );
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    will-change: transform;
+}
+
+#gpa-cursor-spotlight.is-visible {
+    opacity: 1;
+}
+
+.gpa-mascot-stage {
+    perspective: 900px;
+}
+
+#owl-mascot {
+    will-change: transform;
+    transition: transform 0.12s ease-out;
+}
+
+#glass-stack {
+    will-change: transform;
+    transition: transform 0.16s ease-out;
+}
+
+@keyframes gpaChartAreaFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.gpa-chart-area {
+    opacity: 0;
+    animation: gpaChartAreaFade 0.55s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #gpa-cursor-spotlight {
+        display: none !important;
+    }
+
+    #owl-mascot,
+    #glass-stack,
+    .gpa-magnetic {
+        transform: none !important;
+    }
+}
