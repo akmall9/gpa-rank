@@ -7,10 +7,16 @@
                     Kelola nilai mata kuliah per semester (IPS otomatis) dan unggah dokumen KHS private untuk verifikasi admin.
                 </p>
             </div>
-            <a href="{{ route('semesters.create') }}"
-               class="gpa-magnetic inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
-                + Tambah Semester
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('semesters.transcript') }}"
+                   class="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                    Transkrip Cetak
+                </a>
+                <a href="{{ route('semesters.create') }}"
+                   class="gpa-magnetic inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                    + Tambah Semester
+                </a>
+            </div>
         </div>
     </x-slot>
 

@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+    Route::get('/semesters/transcript', [SemesterController::class, 'transcript'])
+        ->name('semesters.transcript');
+
     Route::resource('semesters', SemesterController::class);
 
     Route::post('/semesters/{semester}/khs', [SemesterController::class, 'uploadKhs'])
@@ -21,6 +24,9 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
 
     Route::post('/semesters/{semester}/submit', [SemesterController::class, 'submit'])
         ->name('semesters.submit');
+
+    Route::post('/semesters/{semester}/grades/bulk', [CourseGradeController::class, 'storeBulk'])
+        ->name('semesters.grades.bulk');
 
     Route::post('/semesters/{semester}/grades', [CourseGradeController::class, 'store'])
         ->name('semesters.grades.store');

@@ -118,4 +118,26 @@ class CourseGradeTest extends TestCase
             ])
             ->assertSessionHasErrors(['sks', 'nilai']);
     }
+
+    public function test_mahasiswa_dapat_input_banyak_mata_kuliah_sekaligus(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+        $semester = $mahasiswa->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_DRAFT,
+        ]);
+
+        $this->actingAs($mahasiswa)
+            ->post(route('semesters.grades.bulk', $semester), [
+                'grades' => [
+                    ['nama_mk' => 'Pemrograman Web', 'sks' => 3, 'nilai' => 'A'],
+                    ['nama_mk' => 'Basis Data', 'sks' => 3, 'nilai' => 'AB'],
+                    ['nama_mk' => 'Jaringan Komputer', 'sks' => 2, 'nilai' => 'B'],
+                ],
+            ])
+            ->assertRedirect(route('semesters.show', $semester))
+            ->assertSessionHas('success');
+
+        $this->assertSame(3, $semester->courseGrades()->count());
+    }
 }

@@ -59,10 +59,17 @@
                     <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Dokumen KHS (Private)</p>
                     @if ($semester->khs_path)
                         <p class="mt-2 text-base font-bold text-[#9EFF4D]">✓ Sudah diunggah</p>
-                        <a href="{{ route('semesters.khs.download', $semester) }}"
-                           class="mt-1 inline-block text-xs font-semibold text-zinc-300 underline hover:text-[#9EFF4D]">
-                            Unduh file KHS →
-                        </a>
+                        <div class="mt-1 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                            <a href="{{ route('semesters.khs.download', [$semester, 'inline' => 1]) }}"
+                               target="_blank" rel="noopener"
+                               class="text-white underline hover:text-[#9EFF4D]">
+                                Lihat di Browser
+                            </a>
+                            <a href="{{ route('semesters.khs.download', $semester) }}"
+                               class="text-zinc-300 underline hover:text-[#9EFF4D]">
+                                Unduh KHS →
+                            </a>
+                        </div>
                     @else
                         <p class="mt-2 text-base font-bold text-amber-300">Belum diunggah</p>
                         <p class="mt-1 text-xs text-zinc-500">Wajib diunggah sebelum mengajukan verifikasi.</p>
@@ -76,12 +83,40 @@
                     @if ($canEdit)
                         <div class="gpa-card gpa-spotlight-card p-6"
                              x-data="{
+                                mode: 'single',
                                 existingBobot: {{ (float) $semester->courseGrades->sum(fn ($g) => ($gradeWeights[$g->nilai] ?? 0.0) * $g->sks) }},
                                 existingSks: {{ $totalSks }},
                                 weights: @js($gradeWeights),
                                 newSks: {{ (int) old('sks', 3) }},
                                 newNilai: '{{ old('nilai', 'A') }}',
+                                bulkRows: [
+                                    { nama_mk: '', sks: 3, nilai: 'A' },
+                                    { nama_mk: '', sks: 3, nilai: 'AB' }
+                                ],
+                                addBulkRow() {
+                                    if (this.bulkRows.length < 20) {
+                                        this.bulkRows.push({ nama_mk: '', sks: 3, nilai: 'A' });
+                                    }
+                                },
+                                removeBulkRow(idx) {
+                                    if (this.bulkRows.length > 1) {
+                                        this.bulkRows.splice(idx, 1);
+                                    }
+                                },
                                 get previewIps() {
+                                    if (this.mode === 'bulk') {
+                                        let addedSks = 0;
+                                        let addedBobot = 0;
+                                        for (const row of this.bulkRows) {
+                                            const s = Number(row.sks) || 0;
+                                            const w = Number(this.weights[row.nilai] ?? 0);
+                                            addedSks += s;
+                                            addedBobot += w * s;
+                                        }
+                                        const totalSks = this.existingSks + addedSks;
+                                        if (totalSks <= 0) return '0.00';
+                                        return ((this.existingBobot + addedBobot) / totalSks).toFixed(2);
+                                    }
                                     const s = Number(this.newSks) || 0;
                                     const w = Number(this.weights[this.newNilai] ?? 0);
                                     const totalSks = this.existingSks + s;
@@ -89,15 +124,29 @@
                                     return ((this.existingBobot + (w * s)) / totalSks).toFixed(2);
                                 }
                              }">
-                            <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <h3 class="text-base font-extrabold text-white">Tambah Mata Kuliah</h3>
+                            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-base font-extrabold text-white">Tambah Mata Kuliah</h3>
+                                    <div class="inline-flex rounded-full border border-white/10 bg-[#0B0C0B] p-0.5 text-[11px] font-bold">
+                                        <button type="button" @click="mode = 'single'"
+                                                :class="mode === 'single' ? 'bg-[#9EFF4D] text-[#060606]' : 'text-zinc-400 hover:text-white'"
+                                                class="rounded-full px-2.5 py-0.5 transition">
+                                            1 MK
+                                        </button>
+                                        <button type="button" @click="mode = 'bulk'"
+                                                :class="mode === 'bulk' ? 'bg-[#9EFF4D] text-[#060606]' : 'text-zinc-400 hover:text-white'"
+                                                class="rounded-full px-2.5 py-0.5 transition">
+                                            Banyak MK
+                                        </button>
+                                    </div>
+                                </div>
                                 <span class="rounded-full border border-[#9EFF4D]/25 bg-[#9EFF4D]/10 px-3 py-1 text-xs font-semibold text-zinc-300">
                                     Simulasi IPS:
                                     <strong class="tabular-nums text-[#9EFF4D]" x-text="previewIps"></strong>
                                 </span>
                             </div>
 
-                            <form action="{{ route('semesters.grades.store', $semester) }}" method="POST"
+                            <form x-show="mode === 'single'" action="{{ route('semesters.grades.store', $semester) }}" method="POST"
                                   class="grid grid-cols-1 items-end gap-4 sm:grid-cols-12">
                                 @csrf
 
@@ -133,6 +182,47 @@
 
                                 <div class="sm:col-span-3">
                                     <x-primary-button class="w-full justify-center">Tambah</x-primary-button>
+                                </div>
+                            </form>
+
+                            <form x-show="mode === 'bulk'" x-cloak action="{{ route('semesters.grades.bulk', $semester) }}" method="POST"
+                                  class="space-y-3">
+                                @csrf
+                                <template x-for="(row, idx) in bulkRows" :key="idx">
+                                    <div class="grid grid-cols-1 items-center gap-2.5 sm:grid-cols-12">
+                                        <div class="sm:col-span-6">
+                                            <input type="text" :name="'grades[' + idx + '][nama_mk]'" x-model="row.nama_mk"
+                                                   required maxlength="120" placeholder="Nama mata kuliah..."
+                                                   class="block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <input type="number" :name="'grades[' + idx + '][sks]'" x-model="row.sks"
+                                                   min="1" max="6" required
+                                                   class="block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                        </div>
+                                        <div class="sm:col-span-3">
+                                            <select :name="'grades[' + idx + '][nilai]'" x-model="row.nilai" required
+                                                    class="block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                                @foreach ($gradeOptions as $option)
+                                                    <option value="{{ $option }}">{{ $option }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="text-right sm:col-span-1">
+                                            <button type="button" @click="removeBulkRow(idx)" x-show="bulkRows.length > 1"
+                                                    class="text-xs font-bold text-rose-400 hover:text-rose-300">
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                                    <button type="button" @click="addBulkRow()"
+                                            class="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                                        + Tambah Baris
+                                    </button>
+                                    <x-primary-button>Simpan Semua MK</x-primary-button>
                                 </div>
                             </form>
                         </div>

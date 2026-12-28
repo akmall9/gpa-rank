@@ -218,5 +218,35 @@ class SemesterTest extends TestCase
             ->assertOk()
             ->assertSee('Minimal 1 mata kuliah tercatat')
             ->assertSee('Dokumen KHS sudah diunggah');
+
+        // Transkrip cetak hanya menampilkan semester approved (sem1), bukan draft (sem2)
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.transcript'))
+            ->assertOk()
+            ->assertSee('Transkrip Akademik Terverifikasi')
+            ->assertSee('Algoritma')
+            ->assertDontSee('Jaringan');
+    }
+
+    public function test_khs_dapat_dipratinjau_inline_hanya_oleh_pemilik_dan_admin(): void
+    {
+        Storage::fake('local');
+
+        $pemilik = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+        $orangLain = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $path = "khs/{$pemilik->id}/semester-1-test.pdf";
+        Storage::disk('local')->put($path, 'isi-khs');
+
+        $semester = $pemilik->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_DRAFT,
+            'khs_path' => $path,
+        ]);
+
+        $this->actingAs($pemilik)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
+        $this->actingAs($admin)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
+        $this->actingAs($orangLain)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertForbidden();
     }
 }
