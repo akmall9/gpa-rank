@@ -63,7 +63,19 @@
                                 @foreach ($universities as $index => $university)
                                     <tr class="transition hover:bg-white/[0.03]">
                                         <td class="whitespace-nowrap px-6 py-4 font-bold tabular-nums text-zinc-400">{{ $index + 1 }}</td>
-                                        <td class="whitespace-nowrap px-6 py-4 font-bold text-white">{{ $university->nama }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4">
+                                            <div class="flex items-center gap-3">
+                                                <img src="{{ $university->logo_url }}"
+                                                     alt="Logo {{ $university->nama }}"
+                                                     class="h-9 w-9 shrink-0 rounded-full border border-white/15 bg-[#0B0C0B] object-contain p-0.5">
+                                                <div>
+                                                    <div class="font-bold text-white">{{ $university->nama }}</div>
+                                                    <div class="text-[11px] text-zinc-500">
+                                                        {{ $university->logo_path ? 'Logo resmi kustom' : 'Logo emblem bawaan' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
                                         <td class="whitespace-nowrap px-6 py-4">
                                             <span class="rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/10 px-2.5 py-0.5 text-xs font-extrabold text-[#9EFF4D]">
                                                 {{ $university->singkatan ?? '-' }}

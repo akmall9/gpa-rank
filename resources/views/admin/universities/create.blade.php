@@ -11,7 +11,7 @@
     <div class="py-8">
         <div class="mx-auto max-w-xl px-4 sm:px-6 lg:px-8">
             <div class="gpa-card gpa-spotlight-card p-6 sm:p-8">
-                <form action="{{ route('admin.universities.store') }}" method="POST" class="space-y-5">
+                <form action="{{ route('admin.universities.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                     @csrf
 
                     <div>
@@ -28,6 +28,16 @@
                                       class="mt-1.5 block w-full" :value="old('singkatan')"
                                       placeholder="mis. UMS" />
                         <x-input-error class="mt-2" :messages="$errors->get('singkatan')" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="logo" value="Logo Resmi Universitas (Opsional)" />
+                        <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp"
+                               class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3.5 py-2.5 text-xs text-zinc-300 file:mr-3 file:rounded-full file:border-0 file:bg-[#9EFF4D] file:px-3.5 file:py-1.5 file:text-xs file:font-extrabold file:text-[#060606] hover:file:bg-[#B8FF78]">
+                        <p class="mt-1.5 text-[11px] text-zinc-400">
+                            Format PNG (transparan direkomendasikan), JPG, atau WEBP maks 2 MB. Jika dikosongkan, sistem menampilkan logo emblem otomatis.
+                        </p>
+                        <x-input-error class="mt-2" :messages="$errors->get('logo')" />
                     </div>
 
                     <div class="flex items-center justify-end gap-3">

@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 | Kontrak   : Lihat AGENTS.md dan docs/jobdesk/anggota-3.md
 */
 
+Route::get('/universities/{university}/logo', [UniversityController::class, 'logo'])
+    ->name('universities.logo');
+
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');

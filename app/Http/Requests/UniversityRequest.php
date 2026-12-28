@@ -28,6 +28,8 @@ class UniversityRequest extends FormRequest
                 Rule::unique('universities', 'nama')->ignore($universityId),
             ],
             'singkatan' => ['nullable', 'string', 'max:30'],
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
         ];
     }
 
@@ -39,6 +41,9 @@ class UniversityRequest extends FormRequest
         return [
             'nama.required' => 'Nama universitas wajib diisi.',
             'nama.unique' => 'Universitas dengan nama tersebut sudah terdaftar.',
+            'logo.image' => 'File logo harus berupa gambar yang valid.',
+            'logo.mimes' => 'Format logo yang didukung: PNG, JPG, JPEG, atau WEBP.',
+            'logo.max' => 'Ukuran logo maksimal 2 MB.',
         ];
     }
 }
