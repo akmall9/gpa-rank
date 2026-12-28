@@ -59,4 +59,24 @@ class ProdiTest extends TestCase
         $this->assertDatabaseMissing('prodis', ['id' => $prodi->id]);
         $this->assertNull($mhs->fresh()->prodi_id);
     }
+
+    public function test_admin_dapat_mencari_prodi_dan_melihat_analitik_prodi(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $ti = Prodi::create(['nama' => 'Teknik Informatika']);
+        Prodi::create(['nama' => 'Hukum Bisnis']);
+
+        User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.prodis.index', ['q' => 'Informatika']))
+            ->assertOk()
+            ->assertSee('Teknik Informatika')
+            ->assertSee('Rata-Rata Skor')
+            ->assertDontSee('Hukum Bisnis');
+    }
 }
