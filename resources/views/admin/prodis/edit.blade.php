@@ -16,6 +16,23 @@
                     @method('PUT')
 
                     <div>
+                        <x-input-label for="faculty_id" value="Fakultas & Universitas" />
+                        <select id="faculty_id" name="faculty_id"
+                                class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-white shadow-sm focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40"
+                                @if (auth()->user()->isCampusAdmin()) required @endif>
+                            @if (auth()->user()->isSuperAdmin())
+                                <option value="">-- Pilih Fakultas (Opsional) --</option>
+                            @endif
+                            @foreach ($faculties as $fac)
+                                <option value="{{ $fac->id }}" @selected((string) old('faculty_id', $prodi->faculty_id) === (string) $fac->id)>
+                                    {{ $fac->university?->singkatan ?? $fac->university?->nama }} — {{ $fac->nama }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <x-input-error class="mt-2" :messages="$errors->get('faculty_id')" />
+                    </div>
+
+                    <div>
                         <x-input-label for="nama" value="Nama Program Studi" />
                         <x-text-input id="nama" name="nama" type="text" maxlength="100"
                                       class="mt-1.5 block w-full" :value="old('nama', $prodi->nama)" required autofocus />

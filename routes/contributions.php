@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FacultyController;
 use App\Http\Controllers\ProdiController;
+use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,11 +33,21 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verifikasi', [VerifikasiController::class, 'index'])
         ->name('verifikasi.index');
 
+    Route::get('/verifikasi/export', [VerifikasiController::class, 'exportRekap'])
+        ->name('verifikasi.export');
+
+    Route::post('/verifikasi/bulk-approve', [VerifikasiController::class, 'bulkApproveClean'])
+        ->name('verifikasi.bulk-approve');
+
     Route::patch('/verifikasi/semesters/{semester}', [VerifikasiController::class, 'verifikasiSemester'])
         ->name('verifikasi.semester');
 
     Route::patch('/verifikasi/contributions/{contribution}', [VerifikasiController::class, 'verifikasiContribution'])
         ->name('verifikasi.contribution');
+
+    Route::resource('universities', UniversityController::class)->except(['show']);
+
+    Route::resource('faculties', FacultyController::class)->except(['show']);
 
     Route::resource('prodis', ProdiController::class)->except(['show']);
 });
