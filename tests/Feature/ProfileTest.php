@@ -146,4 +146,26 @@ class ProfileTest extends TestCase
 
         $this->assertSame(User::ROLE_MAHASISWA, $user->refresh()->role);
     }
+
+    public function test_profil_menampilkan_indikator_status_visibilitas_leaderboard(): void
+    {
+        $prodi = Prodi::create(['nama' => 'Teknik Informatika']);
+        $tanpaProdi = User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => null,
+            'tampil_publik' => true,
+        ]);
+
+        $this->actingAs($tanpaProdi)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Program Studi belum dipilih');
+
+        $tanpaProdi->update(['prodi_id' => $prodi->id]);
+
+        $this->actingAs($tanpaProdi->fresh())
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Tampil Publik');
+    }
 }

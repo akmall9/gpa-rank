@@ -81,6 +81,22 @@
         </div>
         <x-input-error class="mt-2" :messages="$errors->get('tampil_publik')" />
 
+        @if ($user->role === \App\Models\User::ROLE_MAHASISWA)
+            @if ($user->tampil_publik && $user->prodi_id)
+                <div class="rounded-2xl border border-[#9EFF4D]/30 bg-[#9EFF4D]/10 px-4 py-3 text-xs text-[#D9FF9E]">
+                    ✓ Status Leaderboard: <strong>Tampil Publik</strong> pada prodi <strong>{{ $user->prodi?->nama }}</strong>.
+                </div>
+            @elseif ($user->tampil_publik && ! $user->prodi_id)
+                <div class="rounded-2xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
+                    ⚠ Mode publik aktif, tetapi <strong>Program Studi belum dipilih</strong>. Pilih program studi agar muncul di Leaderboard.
+                </div>
+            @else
+                <div class="rounded-2xl border border-white/15 bg-white/[0.03] px-4 py-3 text-xs text-zinc-400">
+                    🔒 Status Leaderboard: <strong>Mode Privat</strong> (nama dan skormu disembunyikan dari publik).
+                </div>
+            @endif
+        @endif
+
         <div class="flex items-center gap-4 pt-1">
             <x-primary-button>{{ __('Simpan') }}</x-primary-button>
 
