@@ -9,8 +9,21 @@ class ContributionPolicy
 {
     public function view(User $user, Contribution $contribution): bool
     {
-        return $contribution->user_id === $user->id
-            || $user->role === User::ROLE_ADMIN;
+        if ($contribution->user_id === $user->id) {
+            return true;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($user->isCampusAdmin()) {
+            $contribution->loadMissing('user.prodi.faculty');
+
+            return $user->canManageUniversity($contribution->user?->effectiveUniversityId());
+        }
+
+        return false;
     }
 
     public function update(User $user, Contribution $contribution): bool

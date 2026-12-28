@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Contribution;
+use App\Models\Faculty;
 use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -310,5 +312,71 @@ class VerifikasiTest extends TestCase
         $this->assertSame(Semester::STATUS_PENDING, $flaggedSem->fresh()->status);
         $this->assertSame(Contribution::STATUS_APPROVED, $cleanContrib->fresh()->status);
         $this->assertSame(Contribution::STATUS_PENDING, $flaggedContrib->fresh()->status);
+    }
+
+    public function test_admin_kampus_hanya_dapat_memverifikasi_dan_melihat_bukti_kampusnya_sendiri(): void
+    {
+        Storage::fake('local');
+
+        $ums = University::create(['nama' => 'Universitas Muhammadiyah Surakarta', 'singkatan' => 'UMS']);
+        $ugm = University::create(['nama' => 'Universitas Gadjah Mada', 'singkatan' => 'UGM']);
+
+        $fkiUms = Faculty::create(['university_id' => $ums->id, 'nama' => 'FKI']);
+        $fmipaUgm = Faculty::create(['university_id' => $ugm->id, 'nama' => 'FMIPA']);
+
+        $prodiUms = Prodi::create(['faculty_id' => $fkiUms->id, 'nama' => 'Teknik Informatika']);
+        $prodiUgm = Prodi::create(['faculty_id' => $fmipaUgm->id, 'nama' => 'Teknik Informatika']);
+
+        $adminUms = User::factory()->create(['role' => User::ROLE_ADMIN, 'university_id' => $ums->id]);
+        $mhsUms = User::factory()->create(['name' => 'Mahasiswa UMS', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUms->id]);
+        $mhsUgm = User::factory()->create(['name' => 'Mahasiswa UGM', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUgm->id]);
+
+        $semUms = $mhsUms->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING]);
+        $semUgm = $mhsUgm->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING]);
+
+        $buktiUmsPath = "contributions/{$mhsUms->id}/ums.pdf";
+        $buktiUgmPath = "contributions/{$mhsUgm->id}/ugm.pdf";
+        Storage::disk('local')->put($buktiUmsPath, 'ums');
+        Storage::disk('local')->put($buktiUgmPath, 'ugm');
+
+        $ktrUms = $mhsUms->contributions()->create([
+            'judul' => 'Prestasi UMS',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_NASIONAL,
+            'bukti_path' => $buktiUmsPath,
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        $ktrUgm = $mhsUgm->contributions()->create([
+            'judul' => 'Prestasi UGM',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_NASIONAL,
+            'bukti_path' => $buktiUgmPath,
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        // Admin UMS hanya melihat antrean UMS
+        $this->actingAs($adminUms)
+            ->get(route('admin.verifikasi.index'))
+            ->assertOk()
+            ->assertSee('Mahasiswa UMS')
+            ->assertSee('Prestasi UMS')
+            ->assertDontSee('Mahasiswa UGM')
+            ->assertDontSee('Prestasi UGM');
+
+        // Admin UMS boleh approve & download bukti UMS
+        $this->actingAs($adminUms)->get(route('contributions.bukti.download', $ktrUms))->assertOk();
+        $this->actingAs($adminUms)
+            ->patch(route('admin.verifikasi.semester', $semUms), ['status' => 'approved'])
+            ->assertRedirect(route('admin.verifikasi.index'));
+
+        // Admin UMS ditolak (403) memverifikasi atau mengunduh bukti milik UGM
+        $this->actingAs($adminUms)->get(route('contributions.bukti.download', $ktrUgm))->assertForbidden();
+        $this->actingAs($adminUms)
+            ->patch(route('admin.verifikasi.semester', $semUgm), ['status' => 'approved'])
+            ->assertForbidden();
+        $this->actingAs($adminUms)
+            ->patch(route('admin.verifikasi.contribution', $ktrUgm), ['status' => 'approved'])
+            ->assertForbidden();
     }
 }

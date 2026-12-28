@@ -20,8 +20,13 @@ class DashboardController extends Controller
         $user = $request->user();
 
         if ($user->role === User::ROLE_ADMIN) {
+            $user->load('university');
+            $isCampusAdmin = $user->isCampusAdmin();
+            $campusUniId = $isCampusAdmin ? (int) $user->university_id : null;
+
             $allMahasiswa = User::with(['semesters.courseGrades', 'contributions'])
                 ->where('role', User::ROLE_MAHASISWA)
+                ->when($campusUniId !== null, fn ($q) => $q->whereHas('prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
                 ->get();
 
             $tierDistribution = [
@@ -40,17 +45,31 @@ class DashboardController extends Controller
 
             return view('dashboard', [
                 'isAdmin' => true,
+                'adminScopeLabel' => $isCampusAdmin
+                    ? 'Admin Kampus · '.($user->university?->label ?? 'Universitas')
+                    : 'Super Admin · Semua Universitas',
                 'adminStats' => [
-                    'pending_semesters' => Semester::where('status', Semester::STATUS_PENDING)->count(),
-                    'pending_contributions' => Contribution::where('status', Contribution::STATUS_PENDING)->count(),
+                    'pending_semesters' => Semester::where('status', Semester::STATUS_PENDING)
+                        ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
+                        ->count(),
+                    'pending_contributions' => Contribution::where('status', Contribution::STATUS_PENDING)
+                        ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
+                        ->count(),
                     'total_mahasiswa' => $allMahasiswa->count(),
-                    'total_prodis' => Prodi::count(),
-                    'approved_semesters' => Semester::where('status', Semester::STATUS_APPROVED)->count(),
-                    'approved_contributions' => Contribution::where('status', Contribution::STATUS_APPROVED)->count(),
+                    'total_prodis' => Prodi::query()
+                        ->when($campusUniId !== null, fn ($q) => $q->whereHas('faculty', fn ($f) => $f->where('university_id', $campusUniId)))
+                        ->count(),
+                    'approved_semesters' => Semester::where('status', Semester::STATUS_APPROVED)
+                        ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
+                        ->count(),
+                    'approved_contributions' => Contribution::where('status', Contribution::STATUS_APPROVED)
+                        ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
+                        ->count(),
                 ],
                 'tierDistribution' => $tierDistribution,
-                'recentPendingSemesters' => Semester::with(['user.prodi', 'courseGrades'])
+                'recentPendingSemesters' => Semester::with(['user.prodi.faculty.university', 'courseGrades'])
                     ->where('status', Semester::STATUS_PENDING)
+                    ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
                     ->latest('updated_at')
                     ->take(5)
                     ->get()
@@ -60,15 +79,16 @@ class DashboardController extends Controller
 
                         return $s;
                     }),
-                'recentPendingContributions' => Contribution::with('user.prodi')
+                'recentPendingContributions' => Contribution::with('user.prodi.faculty.university')
                     ->where('status', Contribution::STATUS_PENDING)
+                    ->when($campusUniId !== null, fn ($q) => $q->whereHas('user.prodi.faculty', fn ($f) => $f->where('university_id', $campusUniId)))
                     ->latest('updated_at')
                     ->take(5)
                     ->get(),
             ]);
         }
 
-        $user->load(['prodi', 'semesters.courseGrades', 'contributions']);
+        $user->load(['prodi.faculty.university', 'semesters.courseGrades', 'contributions']);
 
         $score = $scoreService->hitung($user);
         $semesters = $user->semesters;

@@ -68,19 +68,47 @@
                 </div>
             </div>
 
-            <!-- Filter Pencarian, Prodi & Anomali -->
+            <!-- Filter Pencarian, Universitas, Fakultas, Prodi & Anomali -->
             <form action="{{ route('admin.verifikasi.index') }}" method="GET"
                   class="gpa-card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-12">
                 <input type="hidden" name="status" value="{{ $statusFilter }}">
 
-                <div class="sm:col-span-5">
+                <div class="sm:col-span-3">
                     <label for="admin-q" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cari Mahasiswa / Judul</label>
                     <input id="admin-q" type="text" name="q" value="{{ $filters['q'] }}"
-                           placeholder="Nama mahasiswa, email, atau judul kontribusi..."
+                           placeholder="Nama, email, judul..."
                            class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                 </div>
 
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-2">
+                    <label for="admin-uni" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Universitas</label>
+                    <select id="admin-uni" name="university_id"
+                            class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                        @if (auth()->user()->isSuperAdmin())
+                            <option value="">Semua Kampus</option>
+                        @endif
+                        @foreach ($universities as $uni)
+                            <option value="{{ $uni->id }}" @selected((int) $filters['university_id'] === (int) $uni->id)>
+                                {{ $uni->singkatan ?? $uni->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="admin-fac" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Fakultas</label>
+                    <select id="admin-fac" name="faculty_id"
+                            class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                        <option value="">Semua Fakultas</option>
+                        @foreach ($faculties as $fac)
+                            <option value="{{ $fac->id }}" @selected((int) $filters['faculty_id'] === (int) $fac->id)>
+                                {{ $fac->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
                     <label for="admin-prodi" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Program Studi</label>
                     <select id="admin-prodi" name="prodi_id"
                             class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
@@ -93,11 +121,11 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2">
-                    <label class="flex items-center gap-2 rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2.5 text-xs font-bold text-amber-300">
+                <div class="sm:col-span-1">
+                    <label class="flex items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#0B0C0B] px-2 py-2.5 text-xs font-bold text-amber-300" title="Tampilkan yang memiliki flag anomali saja">
                         <input type="checkbox" name="flagged" value="1" @checked($filters['flagged'])
                                class="rounded border-white/20 bg-black/40 text-[#9EFF4D] focus:ring-[#9EFF4D]">
-                        <span>Ada Flag Saja</span>
+                        <span>Flag</span>
                     </label>
                 </div>
 
@@ -106,7 +134,7 @@
                             class="flex-1 rounded-full bg-[#9EFF4D] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#060606] transition hover:bg-[#B8FF78]">
                         Filter
                     </button>
-                    @if ($filters['q'] !== '' || $filters['prodi_id'] !== null || $filters['flagged'])
+                    @if ($filters['q'] !== '' || $filters['university_id'] !== null || $filters['faculty_id'] !== null || $filters['prodi_id'] !== null || $filters['flagged'])
                         <a href="{{ route('admin.verifikasi.index', ['status' => $statusFilter]) }}"
                            class="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:text-white">
                             Reset

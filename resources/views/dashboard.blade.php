@@ -3,8 +3,13 @@
         @if ($isAdmin)
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-2xl font-extrabold tracking-tight text-white">Dashboard Admin</h2>
-                    <p class="mt-0.5 text-xs text-zinc-400">Ringkasan antrean verifikasi dan data master program studi.</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-2xl font-extrabold tracking-tight text-white">Dashboard Admin</h2>
+                        <span class="rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/15 px-3 py-0.5 text-[11px] font-extrabold text-[#9EFF4D]">
+                            {{ $adminScopeLabel }}
+                        </span>
+                    </div>
+                    <p class="mt-0.5 text-xs text-zinc-400">Ringkasan antrean verifikasi dan master data universitas, fakultas, serta program studi.</p>
                 </div>
                 <a href="{{ route('admin.verifikasi.index') }}"
                    class="gpa-magnetic inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
@@ -16,6 +21,11 @@
                 <div>
                     <h2 class="text-2xl font-extrabold tracking-tight text-white">Halo, {{ $user->name }} 👋</h2>
                     <p class="mt-0.5 text-xs text-zinc-400">
+                        @if ($user->prodi?->faculty?->university)
+                            {{ $user->prodi->faculty->university->singkatan ?? $user->prodi->faculty->university->nama }}
+                            · {{ $user->prodi->faculty->nama }}
+                            ·
+                        @endif
                         {{ $user->prodi?->nama ?? 'Program studi belum diatur' }}
                         @if ($user->angkatan)
                             · Angkatan {{ $user->angkatan }}
@@ -143,6 +153,18 @@
                             <a href="{{ route('admin.verifikasi.index') }}"
                                class="gpa-spotlight-card flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-white transition hover:border-[#9EFF4D]/40">
                                 <span>Panel Verifikasi Semester & Kontribusi</span>
+                                <span class="font-bold text-[#9EFF4D]">→</span>
+                            </a>
+                            @if (auth()->user()->isSuperAdmin())
+                                <a href="{{ route('admin.universities.index') }}"
+                                   class="gpa-spotlight-card flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-white transition hover:border-[#9EFF4D]/40">
+                                    <span>Kelola Master Universitas</span>
+                                    <span class="font-bold text-[#9EFF4D]">→</span>
+                                </a>
+                            @endif
+                            <a href="{{ route('admin.faculties.index') }}"
+                               class="gpa-spotlight-card flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-sm font-semibold text-white transition hover:border-[#9EFF4D]/40">
+                                <span>Kelola Master Fakultas</span>
                                 <span class="font-bold text-[#9EFF4D]">→</span>
                             </a>
                             <a href="{{ route('admin.prodis.index') }}"
