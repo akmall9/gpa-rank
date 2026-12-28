@@ -30,13 +30,20 @@
                     <div class="gpa-bar-track mt-3">
                         <div class="gpa-bar-fill" style="width: {{ $approvedPoints }}%;"></div>
                     </div>
+                    @if ($potentialPoints > $approvedPoints)
+                        <p class="mt-2 text-xs text-zinc-400">
+                            Potensi menjadi <strong class="text-amber-300">{{ $potentialPoints }} / 100</strong> jika pengajuan pending disetujui.
+                        </p>
+                    @endif
                 </div>
                 <div class="gpa-card gpa-spotlight-card p-5">
                     <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Total Pengajuan</p>
-                    <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">{{ $contributions->count() }}</p>
+                    <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">{{ $totalCount }}</p>
                     <p class="mt-1 text-xs text-zinc-400">
-                        {{ $contributions->where('status', \App\Models\Contribution::STATUS_APPROVED)->count() }} disetujui ·
-                        {{ $contributions->where('status', \App\Models\Contribution::STATUS_PENDING)->count() }} menunggu
+                        {{ $approvedCount }} disetujui · {{ $pendingCount }} menunggu
+                        @if ($rejectedCount > 0)
+                            · <span class="text-rose-300">{{ $rejectedCount }} ditolak</span>
+                        @endif
                     </p>
                 </div>
                 <div class="gpa-card gpa-spotlight-card p-5">
@@ -49,16 +56,84 @@
                 </div>
             </div>
 
+            @if ($totalCount > 0)
+                <!-- Filter & Pencarian Kontribusi -->
+                <form action="{{ route('contributions.index') }}" method="GET"
+                      class="gpa-card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-12">
+                    <div class="sm:col-span-4">
+                        <label for="filter-q" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cari Judul</label>
+                        <input id="filter-q" type="text" name="q" value="{{ $filters['q'] }}"
+                               placeholder="mis. Gemastik, AWS, BEM..."
+                               class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="filter-status" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Status</label>
+                        <select id="filter-status" name="status"
+                                class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                            <option value="">Semua</option>
+                            <option value="pending" @selected($filters['status'] === 'pending')>Pending</option>
+                            <option value="approved" @selected($filters['status'] === 'approved')>Approved</option>
+                            <option value="rejected" @selected($filters['status'] === 'rejected')>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="filter-kategori" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Kategori</label>
+                        <select id="filter-kategori" name="kategori"
+                                class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                            <option value="">Semua</option>
+                            <option value="lomba" @selected($filters['kategori'] === 'lomba')>Lomba</option>
+                            <option value="sertifikasi" @selected($filters['kategori'] === 'sertifikasi')>Sertifikasi</option>
+                            <option value="organisasi" @selected($filters['kategori'] === 'organisasi')>Organisasi</option>
+                            <option value="publikasi" @selected($filters['kategori'] === 'publikasi')>Publikasi</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="filter-tingkat" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Tingkat</label>
+                        <select id="filter-tingkat" name="tingkat"
+                                class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                            <option value="">Semua</option>
+                            <option value="kampus" @selected($filters['tingkat'] === 'kampus')>Kampus</option>
+                            <option value="nasional" @selected($filters['tingkat'] === 'nasional')>Nasional</option>
+                            <option value="internasional" @selected($filters['tingkat'] === 'internasional')>Internasional</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 sm:col-span-2">
+                        <button type="submit"
+                                class="flex-1 rounded-full bg-[#9EFF4D] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#060606] transition hover:bg-[#B8FF78]">
+                            Filter
+                        </button>
+                        @if ($hasActiveFilter)
+                            <a href="{{ route('contributions.index') }}"
+                               class="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:text-white">
+                                Reset
+                            </a>
+                        @endif
+                    </div>
+                </form>
+            @endif
+
             @if ($contributions->isEmpty())
-                <x-empty-state
-                    title="Belum ada data kontribusi"
-                    description="Tambahkan prestasi lomba, sertifikasi, kepengurusan organisasi, atau publikasi Anda untuk meningkatkan komponen Kontribusi (20%)."
-                >
-                    <a href="{{ route('contributions.create') }}"
-                       class="inline-flex items-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
-                        Tambah Kontribusi Pertama
-                    </a>
-                </x-empty-state>
+                @if ($hasActiveFilter)
+                    <x-empty-state
+                        title="Tidak ada kontribusi yang cocok dengan filter"
+                        description="Coba ubah kata kunci pencarian atau reset filter untuk melihat semua kontribusi Anda."
+                    >
+                        <a href="{{ route('contributions.index') }}"
+                           class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:border-[#9EFF4D] hover:text-[#9EFF4D]">
+                            Reset Filter
+                        </a>
+                    </x-empty-state>
+                @else
+                    <x-empty-state
+                        title="Belum ada data kontribusi"
+                        description="Tambahkan prestasi lomba, sertifikasi, kepengurusan organisasi, atau publikasi Anda untuk meningkatkan komponen Kontribusi (20%)."
+                    >
+                        <a href="{{ route('contributions.create') }}"
+                           class="inline-flex items-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                            Tambah Kontribusi Pertama
+                        </a>
+                    </x-empty-state>
+                @endif
             @else
                 <div class="gpa-card overflow-hidden">
                     <div class="overflow-x-auto">

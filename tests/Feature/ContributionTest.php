@@ -162,4 +162,38 @@ class ContributionTest extends TestCase
         $this->assertDatabaseMissing('contributions', ['id' => $contribution->id]);
         Storage::disk('local')->assertMissing($path);
     }
+
+    public function test_mahasiswa_dapat_memfilter_dan_mencari_kontribusi_serta_melihat_potensi_poin(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+
+        $owner->contributions()->create([
+            'judul' => 'Juara 1 Gemastik',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_NASIONAL,
+            'bukti_path' => "contributions/{$owner->id}/gemastik.pdf",
+            'status' => Contribution::STATUS_APPROVED,
+        ]);
+
+        $owner->contributions()->create([
+            'judul' => 'Sertifikasi AWS Cloud',
+            'kategori' => Contribution::KATEGORI_SERTIFIKASI,
+            'tingkat' => Contribution::TINGKAT_INTERNASIONAL,
+            'bukti_path' => "contributions/{$owner->id}/aws.pdf",
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('contributions.index'))
+            ->assertOk()
+            ->assertSee('Juara 1 Gemastik')
+            ->assertSee('Sertifikasi AWS Cloud')
+            ->assertSee('75 / 100');
+
+        $this->actingAs($owner)
+            ->get(route('contributions.index', ['kategori' => 'sertifikasi', 'q' => 'AWS']))
+            ->assertOk()
+            ->assertSee('Sertifikasi AWS Cloud')
+            ->assertDontSee('Juara 1 Gemastik');
+    }
 }

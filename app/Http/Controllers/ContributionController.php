@@ -17,18 +17,78 @@ class ContributionController extends Controller
 {
     public function index(Request $request): View
     {
-        $contributions = $request->user()
+        $allContributions = $request->user()
             ->contributions()
             ->latest()
             ->get();
 
-        $approvedPoints = min(100, $contributions
+        $search = trim((string) $request->query('q', ''));
+        $statusFilter = (string) $request->query('status', '');
+        $kategoriFilter = (string) $request->query('kategori', '');
+        $tingkatFilter = (string) $request->query('tingkat', '');
+
+        $validStatuses = [
+            Contribution::STATUS_PENDING,
+            Contribution::STATUS_APPROVED,
+            Contribution::STATUS_REJECTED,
+        ];
+        $validKategoris = [
+            Contribution::KATEGORI_LOMBA,
+            Contribution::KATEGORI_SERTIFIKASI,
+            Contribution::KATEGORI_ORGANISASI,
+            Contribution::KATEGORI_PUBLIKASI,
+        ];
+        $validTingkats = [
+            Contribution::TINGKAT_KAMPUS,
+            Contribution::TINGKAT_NASIONAL,
+            Contribution::TINGKAT_INTERNASIONAL,
+        ];
+
+        if (! in_array($statusFilter, $validStatuses, true)) {
+            $statusFilter = '';
+        }
+        if (! in_array($kategoriFilter, $validKategoris, true)) {
+            $kategoriFilter = '';
+        }
+        if (! in_array($tingkatFilter, $validTingkats, true)) {
+            $tingkatFilter = '';
+        }
+
+        $contributions = $allContributions
+            ->when($search !== '', fn ($c) => $c->filter(
+                fn (Contribution $item) => str_contains(mb_strtolower($item->judul), mb_strtolower($search))
+            ))
+            ->when($statusFilter !== '', fn ($c) => $c->where('status', $statusFilter))
+            ->when($kategoriFilter !== '', fn ($c) => $c->where('kategori', $kategoriFilter))
+            ->when($tingkatFilter !== '', fn ($c) => $c->where('tingkat', $tingkatFilter))
+            ->values();
+
+        $approvedPoints = min(100, $allContributions
             ->where('status', Contribution::STATUS_APPROVED)
             ->sum(fn (Contribution $c) => ScoreService::CONTRIBUTION_POINTS[$c->tingkat] ?? 0));
 
+        $pendingRawPoints = $allContributions
+            ->where('status', Contribution::STATUS_PENDING)
+            ->sum(fn (Contribution $c) => ScoreService::CONTRIBUTION_POINTS[$c->tingkat] ?? 0);
+
+        $potentialPoints = min(100, $approvedPoints + $pendingRawPoints);
+        $hasActiveFilter = $search !== '' || $statusFilter !== '' || $kategoriFilter !== '' || $tingkatFilter !== '';
+
         return view('contributions.index', [
             'contributions' => $contributions,
+            'totalCount' => $allContributions->count(),
+            'approvedCount' => $allContributions->where('status', Contribution::STATUS_APPROVED)->count(),
+            'pendingCount' => $allContributions->where('status', Contribution::STATUS_PENDING)->count(),
+            'rejectedCount' => $allContributions->where('status', Contribution::STATUS_REJECTED)->count(),
             'approvedPoints' => $approvedPoints,
+            'potentialPoints' => $potentialPoints,
+            'filters' => [
+                'q' => $search,
+                'status' => $statusFilter,
+                'kategori' => $kategoriFilter,
+                'tingkat' => $tingkatFilter,
+            ],
+            'hasActiveFilter' => $hasActiveFilter,
         ]);
     }
 
