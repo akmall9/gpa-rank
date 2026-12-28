@@ -135,8 +135,10 @@ class ContributionTest extends TestCase
         ]);
 
         $this->actingAs($owner)->get(route('contributions.bukti.download', $contribution))->assertOk();
+        $this->actingAs($owner)->get(route('contributions.bukti.download', [$contribution, 'inline' => 1]))->assertOk();
         $this->actingAs($admin)->get(route('contributions.bukti.download', $contribution))->assertOk();
         $this->actingAs($other)->get(route('contributions.bukti.download', $contribution))->assertForbidden();
+        $this->actingAs($other)->get(route('contributions.bukti.download', [$contribution, 'inline' => 1]))->assertForbidden();
     }
 
     public function test_mahasiswa_dapat_menghapus_kontribusi_pending_beserta_file_buktinya(): void

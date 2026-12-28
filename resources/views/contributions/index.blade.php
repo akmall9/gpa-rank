@@ -47,11 +47,15 @@
                     </p>
                 </div>
                 <div class="gpa-card gpa-spotlight-card p-5">
-                    <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Bobot Poin Tingkat</p>
-                    <div class="mt-2.5 flex flex-wrap gap-2 text-xs font-bold">
-                        <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-zinc-300">Kampus +10</span>
-                        <span class="rounded-full border border-teal-300/30 bg-teal-300/10 px-2.5 py-1 text-teal-200">Nasional +25</span>
-                        <span class="rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/10 px-2.5 py-1 text-[#9EFF4D]">Internasional +50</span>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Ringkasan per Kategori</p>
+                    <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+                        @foreach ($categoryBreakdown as $kat => $stat)
+                            <a href="{{ route('contributions.index', ['kategori' => $kat]) }}"
+                               class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 transition hover:border-[#9EFF4D]/40">
+                                <span class="capitalize text-zinc-300">{{ $kat }} ({{ $stat['count'] }})</span>
+                                <span class="font-bold tabular-nums text-[#9EFF4D]">+{{ $stat['approved_points'] }}</span>
+                            </a>
+                        @endforeach
                     </div>
                 </div>
             </div>

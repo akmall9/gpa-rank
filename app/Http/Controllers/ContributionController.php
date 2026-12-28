@@ -74,6 +74,17 @@ class ContributionController extends Controller
         $potentialPoints = min(100, $approvedPoints + $pendingRawPoints);
         $hasActiveFilter = $search !== '' || $statusFilter !== '' || $kategoriFilter !== '' || $tingkatFilter !== '';
 
+        $categoryBreakdown = [];
+        foreach ($validKategoris as $kat) {
+            $items = $allContributions->where('kategori', $kat);
+            $categoryBreakdown[$kat] = [
+                'count' => $items->count(),
+                'approved_points' => (int) $items
+                    ->where('status', Contribution::STATUS_APPROVED)
+                    ->sum(fn (Contribution $c) => ScoreService::CONTRIBUTION_POINTS[$c->tingkat] ?? 0),
+            ];
+        }
+
         return view('contributions.index', [
             'contributions' => $contributions,
             'totalCount' => $allContributions->count(),
@@ -82,6 +93,7 @@ class ContributionController extends Controller
             'rejectedCount' => $allContributions->where('status', Contribution::STATUS_REJECTED)->count(),
             'approvedPoints' => $approvedPoints,
             'potentialPoints' => $potentialPoints,
+            'categoryBreakdown' => $categoryBreakdown,
             'filters' => [
                 'q' => $search,
                 'status' => $statusFilter,
@@ -123,10 +135,16 @@ class ContributionController extends Controller
     {
         Gate::authorize('view', $contribution);
 
+        $ext = strtolower(pathinfo((string) $contribution->bukti_path, PATHINFO_EXTENSION));
+        $isImage = in_array($ext, ['jpg', 'jpeg', 'png'], true);
+        $isPdf = $ext === 'pdf';
+
         return view('contributions.show', [
             'contribution' => $contribution,
             'canEdit' => Gate::allows('update', $contribution),
             'poin' => ScoreService::CONTRIBUTION_POINTS[$contribution->tingkat] ?? 0,
+            'isImage' => $isImage,
+            'isPdf' => $isPdf,
         ]);
     }
 
@@ -192,12 +210,16 @@ class ContributionController extends Controller
             ->with('success', 'Kontribusi berhasil dihapus.');
     }
 
-    public function downloadBukti(Contribution $contribution): StreamedResponse
+    public function downloadBukti(Request $request, Contribution $contribution): StreamedResponse
     {
         Gate::authorize('view', $contribution);
 
         if (blank($contribution->bukti_path) || ! Storage::disk('local')->exists($contribution->bukti_path)) {
             abort(404);
+        }
+
+        if ($request->boolean('inline')) {
+            return Storage::disk('local')->response($contribution->bukti_path);
         }
 
         return Storage::disk('local')->download($contribution->bukti_path);
