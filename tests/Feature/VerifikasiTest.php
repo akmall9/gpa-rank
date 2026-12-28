@@ -252,4 +252,63 @@ class VerifikasiTest extends TestCase
         $this->assertStringContainsString('Siti Sistem', $csvContent);
         $this->assertStringContainsString('Skor Total', $csvContent);
     }
+
+    public function test_bulk_approve_hanya_menyetujui_pengajuan_pending_tanpa_flag(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $mahasiswa = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+
+        // Semester bersih (punya KHS valid + MK + SKS normal)
+        $khsPath = "khs/{$mahasiswa->id}/sem1.pdf";
+        Storage::disk('local')->put($khsPath, 'khs-valid');
+        $cleanSem = $mahasiswa->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_PENDING,
+            'khs_path' => $khsPath,
+        ]);
+        $cleanSem->courseGrades()->create(['nama_mk' => 'Algoritma', 'sks' => 3, 'nilai' => 'A']);
+
+        // Semester bermasalah (tanpa KHS & tanpa MK)
+        $flaggedSem = $mahasiswa->semesters()->create([
+            'semester_ke' => 2,
+            'status' => Semester::STATUS_PENDING,
+            'khs_path' => null,
+        ]);
+
+        // Kontribusi bersih
+        $buktiPath = "contributions/{$mahasiswa->id}/clean.pdf";
+        Storage::disk('local')->put($buktiPath, 'bukti-valid');
+        $cleanContrib = $mahasiswa->contributions()->create([
+            'judul' => 'Kontribusi Bersih',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_KAMPUS,
+            'bukti_path' => $buktiPath,
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        // Kontribusi file hilang
+        $flaggedContrib = $mahasiswa->contributions()->create([
+            'judul' => 'Kontribusi Bermasalah',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_KAMPUS,
+            'bukti_path' => "contributions/{$mahasiswa->id}/missing.pdf",
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        // Mahasiswa ditolak
+        $this->actingAs($mahasiswa)->post(route('admin.verifikasi.bulk-approve'))->assertForbidden();
+
+        // Admin bulk approve -> hanya yang bersih menjadi approved
+        $this->actingAs($admin)
+            ->post(route('admin.verifikasi.bulk-approve'))
+            ->assertRedirect(route('admin.verifikasi.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Semester::STATUS_APPROVED, $cleanSem->fresh()->status);
+        $this->assertSame(Semester::STATUS_PENDING, $flaggedSem->fresh()->status);
+        $this->assertSame(Contribution::STATUS_APPROVED, $cleanContrib->fresh()->status);
+        $this->assertSame(Contribution::STATUS_PENDING, $flaggedContrib->fresh()->status);
+    }
 }

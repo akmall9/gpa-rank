@@ -34,6 +34,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verifikasi/export', [VerifikasiController::class, 'exportRekap'])
         ->name('verifikasi.export');
 
+    Route::post('/verifikasi/bulk-approve', [VerifikasiController::class, 'bulkApproveClean'])
+        ->name('verifikasi.bulk-approve');
+
     Route::patch('/verifikasi/semesters/{semester}', [VerifikasiController::class, 'verifikasiSemester'])
         ->name('verifikasi.semester');
 

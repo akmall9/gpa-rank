@@ -22,6 +22,17 @@
                    class="inline-flex items-center rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/10 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
                     Export CSV Rekap
                 </a>
+
+                @if ($statusFilter === 'pending' && $cleanPendingCount > 0)
+                    <form action="{{ route('admin.verifikasi.bulk-approve') }}" method="POST"
+                          onsubmit="return confirm('Setujui massal {{ $cleanPendingCount }} pengajuan pending yang bersih (tanpa flag anomali)? Pengajuan yang memiliki flag tetap menunggu tinjauan manual.');">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center rounded-full bg-[#9EFF4D] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                            ✓ Approve Bersih ({{ $cleanPendingCount }})
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     </x-slot>
@@ -185,31 +196,44 @@
 
                                 <!-- Form Keputusan Verifikasi Semester -->
                                 <form action="{{ route('admin.verifikasi.semester', $semester) }}" method="POST"
-                                      class="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-end">
+                                      x-data="{ note: @js(old('catatan_verifikator', $semester->catatan_verifikator ?? '')) }"
+                                      class="mt-4 space-y-3 border-t border-white/10 pt-4">
                                     @csrf
                                     @method('PATCH')
 
-                                    <div class="flex-1">
-                                        <x-input-label :for="'catatan-sem-'.$semester->id" value="Catatan Verifikator (Wajib jika ditolak)" />
-                                        <x-text-input
-                                            :id="'catatan-sem-'.$semester->id"
-                                            name="catatan_verifikator"
-                                            type="text"
-                                            class="mt-1.5 block w-full text-sm"
-                                            :value="old('catatan_verifikator', $semester->catatan_verifikator)"
-                                            placeholder="mis. Nilai sesuai KHS / KHS buram, unggah ulang"
-                                        />
+                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        <span class="font-semibold text-zinc-500">Template catatan cepat:</span>
+                                        @foreach (['Sesuai KHS asli.', 'KHS buram atau tidak terbaca, mohon unggah ulang.', 'Nilai mata kuliah tidak sesuai dengan KHS.', 'Total SKS tidak sesuai KHS.'] as $preset)
+                                            <button type="button" @click="note = @js($preset)"
+                                                    class="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-semibold text-zinc-300 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                                                {{ $preset }}
+                                            </button>
+                                        @endforeach
                                     </div>
 
-                                    <div class="flex items-center gap-2.5">
-                                        <button type="submit" name="status" value="approved"
-                                                class="inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
-                                            Approve
-                                        </button>
-                                        <button type="submit" name="status" value="rejected"
-                                                class="inline-flex items-center justify-center rounded-full border border-rose-500/40 bg-rose-600/90 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-rose-500">
-                                            Reject
-                                        </button>
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                        <div class="flex-1">
+                                            <x-input-label :for="'catatan-sem-'.$semester->id" value="Catatan Verifikator (Wajib jika ditolak)" />
+                                            <x-text-input
+                                                :id="'catatan-sem-'.$semester->id"
+                                                name="catatan_verifikator"
+                                                type="text"
+                                                x-model="note"
+                                                class="mt-1.5 block w-full text-sm"
+                                                placeholder="mis. Nilai sesuai KHS / KHS buram, unggah ulang"
+                                            />
+                                        </div>
+
+                                        <div class="flex items-center gap-2.5">
+                                            <button type="submit" name="status" value="approved"
+                                                    class="inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                                                Approve
+                                            </button>
+                                            <button type="submit" name="status" value="rejected"
+                                                    class="inline-flex items-center justify-center rounded-full border border-rose-500/40 bg-rose-600/90 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-rose-500">
+                                                Reject
+                                            </button>
+                                        </div>
                                     </div>
                                 </form>
                             </div>
@@ -256,38 +280,58 @@
                                         @endif
                                     </div>
 
-                                    <a href="{{ route('contributions.bukti.download', $contribution) }}"
-                                       class="inline-flex items-center rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/10 px-4 py-2 text-xs font-bold text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
-                                        Unduh Bukti
-                                    </a>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('contributions.bukti.download', [$contribution, 'inline' => 1]) }}"
+                                           target="_blank" rel="noopener"
+                                           class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                                            Lihat Bukti
+                                        </a>
+                                        <a href="{{ route('contributions.bukti.download', $contribution) }}"
+                                           class="inline-flex items-center rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/10 px-4 py-2 text-xs font-bold text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
+                                            Unduh Bukti
+                                        </a>
+                                    </div>
                                 </div>
 
                                 <form action="{{ route('admin.verifikasi.contribution', $contribution) }}" method="POST"
-                                      class="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-end">
+                                      x-data="{ note: @js(old('catatan_verifikator', $contribution->catatan_verifikator ?? '')) }"
+                                      class="mt-4 space-y-3 border-t border-white/10 pt-4">
                                     @csrf
                                     @method('PATCH')
 
-                                    <div class="flex-1">
-                                        <x-input-label :for="'catatan-ktr-'.$contribution->id" value="Catatan Verifikator (Wajib jika ditolak)" />
-                                        <x-text-input
-                                            :id="'catatan-ktr-'.$contribution->id"
-                                            name="catatan_verifikator"
-                                            type="text"
-                                            class="mt-1.5 block w-full text-sm"
-                                            :value="old('catatan_verifikator', $contribution->catatan_verifikator)"
-                                            placeholder="mis. Sertifikat valid / Nama tidak sesuai bukti"
-                                        />
+                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        <span class="font-semibold text-zinc-500">Template catatan cepat:</span>
+                                        @foreach (['Sertifikat/bukti valid.', 'Nama mahasiswa tidak tercantum pada bukti.', 'Tingkat prestasi tidak sesuai dokumen bukti.', 'Bukti buram atau terpotong, mohon unggah ulang.'] as $preset)
+                                            <button type="button" @click="note = @js($preset)"
+                                                    class="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-semibold text-zinc-300 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                                                {{ $preset }}
+                                            </button>
+                                        @endforeach
                                     </div>
 
-                                    <div class="flex items-center gap-2.5">
-                                        <button type="submit" name="status" value="approved"
-                                                class="inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
-                                            Approve
-                                        </button>
-                                        <button type="submit" name="status" value="rejected"
-                                                class="inline-flex items-center justify-center rounded-full border border-rose-500/40 bg-rose-600/90 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-rose-500">
-                                            Reject
-                                        </button>
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                        <div class="flex-1">
+                                            <x-input-label :for="'catatan-ktr-'.$contribution->id" value="Catatan Verifikator (Wajib jika ditolak)" />
+                                            <x-text-input
+                                                :id="'catatan-ktr-'.$contribution->id"
+                                                name="catatan_verifikator"
+                                                type="text"
+                                                x-model="note"
+                                                class="mt-1.5 block w-full text-sm"
+                                                placeholder="mis. Sertifikat valid / Nama tidak sesuai bukti"
+                                            />
+                                        </div>
+
+                                        <div class="flex items-center gap-2.5">
+                                            <button type="submit" name="status" value="approved"
+                                                    class="inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                                                Approve
+                                            </button>
+                                            <button type="submit" name="status" value="rejected"
+                                                    class="inline-flex items-center justify-center rounded-full border border-rose-500/40 bg-rose-600/90 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-rose-500">
+                                                Reject
+                                            </button>
+                                        </div>
                                     </div>
                                 </form>
                             </div>

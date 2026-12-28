@@ -68,6 +68,13 @@ class VerifikasiController extends Controller
             ->when($flaggedOnly, fn ($c) => $c->filter(fn (Contribution $item) => ! empty($item->flags)))
             ->values();
 
+        $cleanPendingSemesters = $statusFilter === 'pending'
+            ? $semesters->filter(fn (Semester $s) => empty($s->flags))->count()
+            : 0;
+        $cleanPendingContributions = $statusFilter === 'pending'
+            ? $contributions->filter(fn (Contribution $c) => empty($c->flags))->count()
+            : 0;
+
         return view('admin.verifikasi.index', [
             'statusFilter' => $statusFilter,
             'prodis' => Prodi::orderBy('nama')->get(),
@@ -80,7 +87,59 @@ class VerifikasiController extends Controller
             'contributions' => $contributions,
             'pendingSemestersCount' => Semester::where('status', Semester::STATUS_PENDING)->count(),
             'pendingContributionsCount' => Contribution::where('status', Contribution::STATUS_PENDING)->count(),
+            'cleanPendingCount' => $cleanPendingSemesters + $cleanPendingContributions,
         ]);
+    }
+
+    public function bulkApproveClean(ScoreService $scoreService): RedirectResponse
+    {
+        $approvedSemesters = 0;
+        $approvedContributions = 0;
+
+        $pendingSemesters = Semester::query()
+            ->with(['user.semesters.courseGrades', 'courseGrades'])
+            ->where('status', Semester::STATUS_PENDING)
+            ->get();
+
+        foreach ($pendingSemesters as $semester) {
+            $ips = $scoreService->hitungIps($semester);
+            $totalSks = (int) $semester->courseGrades->sum('sks');
+            $flags = $this->buildSemesterFlags($semester, $ips, $totalSks, $scoreService);
+
+            if (empty($flags)) {
+                $semester->update([
+                    'status' => Semester::STATUS_APPROVED,
+                    'catatan_verifikator' => 'Disetujui massal (lolos seluruh cek validasi otomatis).',
+                ]);
+                $approvedSemesters++;
+            }
+        }
+
+        $pendingContributions = Contribution::query()
+            ->where('status', Contribution::STATUS_PENDING)
+            ->get();
+
+        foreach ($pendingContributions as $contribution) {
+            if (empty($this->buildContributionFlags($contribution))) {
+                $contribution->update([
+                    'status' => Contribution::STATUS_APPROVED,
+                    'catatan_verifikator' => 'Disetujui massal (dokumen bukti terverifikasi ada).',
+                ]);
+                $approvedContributions++;
+            }
+        }
+
+        $totalApproved = $approvedSemesters + $approvedContributions;
+
+        if ($totalApproved === 0) {
+            return redirect()
+                ->route('admin.verifikasi.index')
+                ->with('warning', 'Tidak ada antrean pending tanpa flag yang siap disetujui massal.');
+        }
+
+        return redirect()
+            ->route('admin.verifikasi.index')
+            ->with('success', "Berhasil menyetujui massal {$approvedSemesters} semester dan {$approvedContributions} kontribusi tanpa flag anomali.");
     }
 
     public function exportRekap(Request $request, ScoreService $scoreService): StreamedResponse
