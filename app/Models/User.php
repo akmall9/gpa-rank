@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,9 +13,10 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     public const ROLE_MAHASISWA = 'mahasiswa';
+
     public const ROLE_ADMIN = 'admin';
 
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -28,6 +30,7 @@ class User extends Authenticatable
         'password',
         'role',
         'prodi_id',
+        'university_id',
         'angkatan',
         'tampil_publik',
     ];
@@ -62,6 +65,11 @@ class User extends Authenticatable
         return $this->belongsTo(Prodi::class);
     }
 
+    public function university(): BelongsTo
+    {
+        return $this->belongsTo(University::class);
+    }
+
     public function semesters(): HasMany
     {
         return $this->hasMany(Semester::class);
@@ -70,5 +78,37 @@ class User extends Authenticatable
     public function contributions(): HasMany
     {
         return $this->hasMany(Contribution::class);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN && $this->university_id === null;
+    }
+
+    public function isCampusAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN && $this->university_id !== null;
+    }
+
+    public function effectiveUniversityId(): ?int
+    {
+        if ($this->university_id !== null) {
+            return (int) $this->university_id;
+        }
+
+        $faculty = $this->prodi?->faculty;
+
+        return $faculty?->university_id !== null ? (int) $faculty->university_id : null;
+    }
+
+    public function canManageUniversity(?int $targetUniversityId): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return $this->isCampusAdmin()
+            && $targetUniversityId !== null
+            && (int) $this->university_id === (int) $targetUniversityId;
     }
 }
