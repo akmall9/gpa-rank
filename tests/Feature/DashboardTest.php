@@ -55,6 +55,10 @@ class DashboardTest extends TestCase
             ->assertSee('Ahsanu Mahasiswa')
             ->assertSee('55.63')
             ->assertSee('Silver')
+            ->assertSee('#1')
+            ->assertSee('Menuju')
+            ->assertSee('Gold')
+            ->assertSee('Simulator What-If Skor')
             ->assertSee('KHS belum terbaca jelas.');
     }
 
@@ -80,6 +84,7 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Dashboard Admin')
+            ->assertSee('Distribusi Tier Mahasiswa')
             ->assertSee('Semester Pending')
             ->assertSee('Kontribusi Pending')
             ->assertSee('Menunggu Verifikasi');

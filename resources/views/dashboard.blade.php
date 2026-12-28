@@ -57,6 +57,41 @@
                     </div>
                 </div>
 
+                <!-- Admin Distribusi Tier Kampus -->
+                <div class="gpa-card gpa-spotlight-card p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-zinc-300">Distribusi Tier Mahasiswa</h3>
+                            <p class="mt-0.5 text-xs text-zinc-500">
+                                Total terverifikasi: <strong class="text-zinc-200">{{ $adminStats['approved_semesters'] }}</strong> semester ·
+                                <strong class="text-zinc-200">{{ $adminStats['approved_contributions'] }}</strong> kontribusi.
+                            </p>
+                        </div>
+                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-300">
+                            {{ $adminStats['total_mahasiswa'] }} Mahasiswa
+                        </span>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        @foreach ($tierDistribution as $tierName => $tierCount)
+                            @php
+                                $pct = $adminStats['total_mahasiswa'] > 0
+                                    ? round(($tierCount / $adminStats['total_mahasiswa']) * 100)
+                                    : 0;
+                            @endphp
+                            <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <x-tier-badge :tier="$tierName" size="sm" />
+                                    <span class="text-xs font-bold tabular-nums text-zinc-400">{{ $pct }}%</span>
+                                </div>
+                                <p class="mt-3 text-2xl font-extrabold tabular-nums text-white">{{ $tierCount }}</p>
+                                <div class="gpa-bar-track mt-2">
+                                    <div class="gpa-bar-fill" style="width: {{ $pct }}%;"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
                 <!-- Admin Quick Actions & Recent Queues -->
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     <div class="gpa-card gpa-spotlight-card p-6 lg:col-span-7">
@@ -125,8 +160,250 @@
                 <!-- Mahasiswa: Hero Score Card + 4 Components -->
                 <x-score-card :score="$score" :approved-semesters="$semesterCounts['approved']" />
 
+                <!-- Mahasiswa: Peringkat Prodi + Target Naik Tier -->
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    <div class="gpa-card gpa-spotlight-card flex flex-col justify-between p-6 lg:col-span-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Peringkat di Prodi</span>
+                            @if ($prodiRank['percentile'])
+                                <span class="rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#9EFF4D]">
+                                    Top {{ $prodiRank['percentile'] }}%
+                                </span>
+                            @endif
+                        </div>
+
+                        @if ($prodiRank['rank'])
+                            <div class="mt-3 flex items-baseline gap-2">
+                                <span class="text-4xl font-extrabold tabular-nums text-[#9EFF4D]">#{{ $prodiRank['rank'] }}</span>
+                                <span class="text-sm font-semibold text-zinc-400">
+                                    dari {{ $prodiRank['total_students'] }} mahasiswa · {{ $user->prodi?->nama }}
+                                </span>
+                            </div>
+                            <p class="mt-2 text-xs text-zinc-400">
+                                @if ($prodiRank['rank'] === 1)
+                                    Kamu berada di posisi puncak prodi saat ini! Pertahankan konsistensi & kontribusimu.
+                                @else
+                                    Butuh <strong class="text-white">+{{ number_format($prodiRank['gap_to_above'], 2) }} poin</strong> lagi untuk menyalip posisi #{{ $prodiRank['rank'] - 1 }}.
+                                @endif
+                                @if (! $prodiRank['is_public'])
+                                    <span class="text-amber-300"> (Mode Privat — tidak tampil ke publik)</span>
+                                @endif
+                            </p>
+                        @else
+                            <p class="mt-3 text-sm font-bold text-amber-300">Prodi belum dipilih</p>
+                            <p class="mt-1 text-xs text-zinc-400">
+                                Atur program studi di profil agar peringkatmu dihitung dan muncul di leaderboard.
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="gpa-card gpa-spotlight-card flex flex-col justify-between p-6 lg:col-span-7">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Target Naik Tier</span>
+                            @if ($nextTier['is_max'])
+                                <span class="rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/15 px-3 py-0.5 text-[11px] font-extrabold text-[#9EFF4D]">
+                                    Tier Maksimal Tercapai
+                                </span>
+                            @else
+                                <span class="text-xs font-bold text-zinc-300">
+                                    Menuju <strong class="text-[#9EFF4D]">{{ $nextTier['next'] }}</strong> ({{ number_format($nextTier['target'], 2) }})
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="mt-3">
+                            @if ($nextTier['is_max'])
+                                <p class="text-lg font-extrabold text-white">
+                                    Selamat! Kamu sudah berada di tier <span class="text-[#9EFF4D]">Diamond</span>.
+                                </p>
+                                <p class="mt-1 text-xs text-zinc-400">
+                                    Skor saat ini {{ number_format($score['total'], 2) }} / 100.00. Terus jaga kestabilan IPS dan prestasi.
+                                </p>
+                            @else
+                                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                    <p class="text-2xl font-extrabold tabular-nums text-white">
+                                        +{{ number_format($nextTier['gap'], 2) }}
+                                        <span class="text-xs font-semibold text-zinc-400">poin lagi ke {{ $nextTier['next'] }}</span>
+                                    </p>
+                                    <span class="text-xs font-bold tabular-nums text-[#9EFF4D]">{{ number_format($nextTier['progress'], 1) }}%</span>
+                                </div>
+                                <div class="gpa-bar-track mt-3">
+                                    <div class="gpa-bar-fill" style="width: {{ $nextTier['progress'] }}%;"></div>
+                                </div>
+                                <div class="mt-2 flex justify-between text-[11px] font-semibold text-zinc-500">
+                                    <span>{{ $nextTier['current'] }} ({{ number_format($nextTier['floor'], 0) }})</span>
+                                    <span>{{ $nextTier['next'] }} ({{ number_format($nextTier['target'], 0) }})</span>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Mahasiswa: Interactive Smooth Curve Chart (Tren IPS & Skor Komposit) -->
                 <x-trend-chart :series="$chartSeries" />
+
+                <!-- Mahasiswa: Rekomendasi Cerdas + Simulator What-If Skor -->
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    <div class="gpa-card gpa-spotlight-card p-6 lg:col-span-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Rekomendasi Aksi Cerdas</span>
+                            <span class="text-[11px] font-semibold text-zinc-500">Prioritas skor tertinggi</span>
+                        </div>
+
+                        <div class="mt-4 space-y-3">
+                            @foreach ($recommendations as $rec)
+                                <div class="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h4 class="text-sm font-bold text-white">{{ $rec['title'] }}</h4>
+                                            <span class="rounded-full border border-[#9EFF4D]/25 bg-[#9EFF4D]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#9EFF4D]">
+                                                {{ $rec['impact'] }}
+                                            </span>
+                                        </div>
+                                        <p class="mt-1 text-xs leading-relaxed text-zinc-400">{{ $rec['description'] }}</p>
+                                    </div>
+                                    <a href="{{ $rec['url'] }}"
+                                       class="shrink-0 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-center text-xs font-bold text-white transition hover:border-[#9EFF4D] hover:text-[#9EFF4D]">
+                                        {{ $rec['cta'] }} →
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="gpa-card gpa-spotlight-card p-6 lg:col-span-6"
+                         x-data="{
+                            seed: @js($simulatorSeed),
+                            addSemester: true,
+                            nextIps: 3.75,
+                            nextSks: 20,
+                            addKampus: 0,
+                            addNasional: 1,
+                            addInternasional: 0,
+                            get result() {
+                                let sks = Number(this.seed.totalSks) || 0;
+                                let bobot = Number(this.seed.totalBobot) || 0;
+                                let ipsList = [...(this.seed.ipsList || [])];
+                                let semCount = Number(this.seed.approvedSemesters) || 0;
+
+                                if (this.addSemester) {
+                                    const s = Math.max(1, Math.min(24, Number(this.nextSks) || 0));
+                                    const i = Math.max(0, Math.min(4, Number(this.nextIps) || 0));
+                                    sks += s;
+                                    bobot += i * s;
+                                    ipsList.push(i);
+                                    semCount += 1;
+                                }
+
+                                const ipk = sks > 0 ? (bobot / sks) : 0;
+                                const ak = Math.round(((ipk / 4.0) * 100.0) * 100) / 100;
+                                const pr = Math.round((Math.min(semCount / 8, 1.0) * 100.0) * 100) / 100;
+
+                                let ko = 0;
+                                if (ipsList.length === 1) {
+                                    ko = 50;
+                                } else if (ipsList.length >= 2) {
+                                    const mean = ipsList.reduce((a, b) => a + b, 0) / ipsList.length;
+                                    const variance = ipsList.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / ipsList.length;
+                                    const sd = Math.sqrt(variance);
+                                    ko = Math.round(Math.max(0, Math.min(100, 100 - sd * 100)) * 100) / 100;
+                                }
+
+                                const extraPoin = (Number(this.addKampus) || 0) * 10
+                                    + (Number(this.addNasional) || 0) * 25
+                                    + (Number(this.addInternasional) || 0) * 50;
+                                const kt = Math.round(Math.min(100, (Number(this.seed.approvedContribRaw) || 0) + extraPoin) * 100) / 100;
+
+                                const total = Math.round((0.40 * ak + 0.25 * pr + 0.15 * ko + 0.20 * kt) * 100) / 100;
+                                const delta = Math.round((total - (Number(this.seed.currentTotal) || 0)) * 100) / 100;
+                                let tier = 'Bronze';
+                                if (total >= 85) tier = 'Diamond';
+                                else if (total >= 70) tier = 'Gold';
+                                else if (total >= 50) tier = 'Silver';
+
+                                return { ak, pr, ko, kt, total, delta, tier };
+                            }
+                         }">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Simulator What-If Skor</span>
+                                <p class="mt-0.5 text-xs text-zinc-500">Simulasi lokal (tidak mengubah data database).</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-2xl font-extrabold tabular-nums text-[#9EFF4D]" x-text="result.total.toFixed(2)"></span>
+                                <span class="ms-1.5 rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#9EFF4D]"
+                                      x-text="result.tier"></span>
+                                <div class="text-[11px] font-bold tabular-nums"
+                                     :class="result.delta >= 0 ? 'text-[#9EFF4D]' : 'text-rose-400'"
+                                     x-text="(result.delta >= 0 ? '+' : '') + result.delta.toFixed(2) + ' dari skor sekarang'"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 space-y-4 text-xs">
+                            <label class="flex items-center gap-2 font-semibold text-zinc-200">
+                                <input type="checkbox" x-model="addSemester"
+                                       class="rounded border-white/20 bg-[#0B0C0B] text-[#9EFF4D] focus:ring-[#9EFF4D]">
+                                <span>Simulasikan 1 semester berikutnya (approved)</span>
+                            </label>
+
+                            <div x-show="addSemester" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div class="rounded-2xl border border-white/10 bg-[#0B0C0B] p-3">
+                                    <div class="flex justify-between font-bold text-zinc-300">
+                                        <span>Target IPS</span>
+                                        <span class="tabular-nums text-[#9EFF4D]" x-text="Number(nextIps).toFixed(2)"></span>
+                                    </div>
+                                    <input type="range" min="1.50" max="4.00" step="0.05" x-model="nextIps"
+                                           class="mt-2 w-full accent-[#9EFF4D]">
+                                </div>
+                                <div class="rounded-2xl border border-white/10 bg-[#0B0C0B] p-3">
+                                    <div class="flex justify-between font-bold text-zinc-300">
+                                        <span>Jumlah SKS</span>
+                                        <span class="tabular-nums text-white" x-text="nextSks + ' SKS'"></span>
+                                    </div>
+                                    <input type="range" min="12" max="24" step="1" x-model="nextSks"
+                                           class="mt-2 w-full accent-[#9EFF4D]">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <div class="rounded-2xl border border-white/10 bg-[#0B0C0B] p-3">
+                                    <label class="block text-[11px] font-bold text-zinc-400">Kampus (+10)</label>
+                                    <input type="number" min="0" max="10" x-model="addKampus"
+                                           class="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-1.5 text-sm font-bold text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                </div>
+                                <div class="rounded-2xl border border-white/10 bg-[#0B0C0B] p-3">
+                                    <label class="block text-[11px] font-bold text-teal-300">Nasional (+25)</label>
+                                    <input type="number" min="0" max="4" x-model="addNasional"
+                                           class="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-1.5 text-sm font-bold text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                </div>
+                                <div class="rounded-2xl border border-white/10 bg-[#0B0C0B] p-3">
+                                    <label class="block text-[11px] font-bold text-[#9EFF4D]">Inter (+50)</label>
+                                    <input type="number" min="0" max="2" x-model="addInternasional"
+                                           class="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-1.5 text-sm font-bold text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase text-zinc-500">Akademik</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums text-white" x-text="result.ak.toFixed(1)"></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase text-zinc-500">Progres</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums text-white" x-text="result.pr.toFixed(1)"></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase text-zinc-500">Konsistensi</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums text-white" x-text="result.ko.toFixed(1)"></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase text-zinc-500">Kontribusi</div>
+                                    <div class="mt-0.5 font-extrabold tabular-nums text-[#9EFF4D]" x-text="result.kt.toFixed(1)"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Mahasiswa: Verification Status + Quick Actions -->
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
