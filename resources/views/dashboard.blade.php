@@ -243,6 +243,220 @@
                     </div>
                 </div>
 
+                <!-- Mahasiswa: Bagikan & Ekspor Rank ke Sosial Media -->
+                <div class="gpa-card gpa-spotlight-card border-[#9EFF4D]/30 p-6 print:hidden"
+                     x-data="{
+                        card: @js($shareCard),
+                        copiedCaption: false,
+                        copiedLink: false,
+                        roundRect(ctx, x, y, w, h, r) {
+                            ctx.beginPath();
+                            ctx.moveTo(x + r, y);
+                            ctx.arcTo(x + w, y, x + w, y + h, r);
+                            ctx.arcTo(x + w, y + h, x, y + h, r);
+                            ctx.arcTo(x, y + h, x, y, r);
+                            ctx.arcTo(x, y, x + w, y, r);
+                            ctx.closePath();
+                        },
+                        exportRankPng(format) {
+                            const isStory = format === 'story';
+                            const W = isStory ? 1080 : 1200;
+                            const H = isStory ? 1350 : 630;
+                            const canvas = document.createElement('canvas');
+                            canvas.width = W;
+                            canvas.height = H;
+                            const ctx = canvas.getContext('2d');
+
+                            ctx.fillStyle = '#070807';
+                            ctx.fillRect(0, 0, W, H);
+
+                            const glow = ctx.createRadialGradient(W * 0.85, H * 0.15, 20, W * 0.85, H * 0.15, W * 0.55);
+                            glow.addColorStop(0, 'rgba(158, 255, 77, 0.22)');
+                            glow.addColorStop(1, 'rgba(7, 8, 7, 0)');
+                            ctx.fillStyle = glow;
+                            ctx.fillRect(0, 0, W, H);
+
+                            const pad = isStory ? 64 : 44;
+                            this.roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 36);
+                            ctx.fillStyle = '#111211';
+                            ctx.fill();
+                            ctx.lineWidth = 2;
+                            ctx.strokeStyle = 'rgba(158, 255, 77, 0.35)';
+                            ctx.stroke();
+
+                            const x0 = pad + (isStory ? 56 : 48);
+                            const w0 = W - x0 * 2;
+
+                            ctx.fillStyle = '#9EFF4D';
+                            ctx.font = '800 ' + (isStory ? 26 : 20) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText('GPA RANK · ACHIEVEMENT CARD', x0, pad + (isStory ? 76 : 56));
+
+                            ctx.textAlign = 'right';
+                            ctx.fillStyle = '#E4E4E7';
+                            ctx.fillText('TIER ' + this.card.tier.toUpperCase(), x0 + w0, pad + (isStory ? 76 : 56));
+                            ctx.textAlign = 'left';
+
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.font = '800 ' + (isStory ? 54 : 42) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText(this.card.name.slice(0, 28), x0, pad + (isStory ? 172 : 124));
+
+                            ctx.fillStyle = '#A1A1AA';
+                            ctx.font = '600 ' + (isStory ? 26 : 20) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText(this.card.prodi + ' · ' + this.card.angkatan, x0, pad + (isStory ? 218 : 158));
+
+                            const hy = pad + (isStory ? 275 : 192);
+                            const hh = isStory ? 245 : 152;
+                            this.roundRect(ctx, x0, hy, w0, hh, 28);
+                            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+                            ctx.fill();
+                            ctx.lineWidth = 1.5;
+                            ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+                            ctx.stroke();
+
+                            ctx.fillStyle = '#A1A1AA';
+                            ctx.font = '700 ' + (isStory ? 22 : 16) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText('PERINGKAT PRODI', x0 + 36, hy + (isStory ? 54 : 40));
+
+                            ctx.fillStyle = '#9EFF4D';
+                            ctx.font = '900 ' + (isStory ? 100 : 66) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText(this.card.rank ? ('#' + this.card.rank) : '—', x0 + 36, hy + (isStory ? 164 : 110));
+
+                            ctx.fillStyle = '#D4D4D8';
+                            ctx.font = '600 ' + (isStory ? 24 : 17) + 'px system-ui, -apple-system, sans-serif';
+                            const subRank = this.card.rank
+                                ? ('dari ' + this.card.totalStudents + ' mhs · Top ' + this.card.percentile + '%')
+                                : 'Atur prodi untuk peringkat';
+                            ctx.fillText(subRank, x0 + 36, hy + (isStory ? 212 : 138));
+
+                            ctx.textAlign = 'right';
+                            ctx.fillStyle = '#A1A1AA';
+                            ctx.font = '700 ' + (isStory ? 22 : 16) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText('SKOR KOMPOSIT', x0 + w0 - 36, hy + (isStory ? 54 : 40));
+
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.font = '900 ' + (isStory ? 100 : 66) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText(this.card.total.toFixed(2), x0 + w0 - 36, hy + (isStory ? 164 : 110));
+
+                            ctx.fillStyle = '#9EFF4D';
+                            ctx.font = '700 ' + (isStory ? 24 : 17) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText('IPK ' + this.card.ipk.toFixed(2) + ' · ' + this.card.approvedSemesters + ' Sem Approved', x0 + w0 - 36, hy + (isStory ? 212 : 138));
+                            ctx.textAlign = 'left';
+
+                            const comps = [
+                                { label: 'Akademik (40%)', val: this.card.akademik },
+                                { label: 'Progres (25%)', val: this.card.progres },
+                                { label: 'Konsistensi (15%)', val: this.card.konsistensi },
+                                { label: 'Kontribusi (20%)', val: this.card.kontribusi },
+                            ];
+
+                            if (isStory) {
+                                let cy = hy + hh + 56;
+                                for (const c of comps) {
+                                    ctx.fillStyle = '#E4E4E7';
+                                    ctx.font = '700 26px system-ui, -apple-system, sans-serif';
+                                    ctx.fillText(c.label, x0, cy);
+                                    ctx.textAlign = 'right';
+                                    ctx.fillStyle = '#9EFF4D';
+                                    ctx.fillText(c.val.toFixed(2), x0 + w0, cy);
+                                    ctx.textAlign = 'left';
+
+                                    this.roundRect(ctx, x0, cy + 16, w0, 20, 10);
+                                    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                                    ctx.fill();
+                                    this.roundRect(ctx, x0, cy + 16, Math.max(16, (Math.min(100, c.val) / 100) * w0), 20, 10);
+                                    ctx.fillStyle = '#9EFF4D';
+                                    ctx.fill();
+                                    cy += 110;
+                                }
+                            } else {
+                                const colW = (w0 - 72) / 4;
+                                const cy = hy + hh + 34;
+                                comps.forEach((c, i) => {
+                                    const bx = x0 + i * (colW + 24);
+                                    this.roundRect(ctx, bx, cy, colW, 118, 20);
+                                    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+                                    ctx.fill();
+                                    ctx.fillStyle = '#A1A1AA';
+                                    ctx.font = '700 15px system-ui, -apple-system, sans-serif';
+                                    ctx.fillText(c.label, bx + 18, cy + 34);
+                                    ctx.fillStyle = '#FFFFFF';
+                                    ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+                                    ctx.fillText(c.val.toFixed(1), bx + 18, cy + 78);
+                                    this.roundRect(ctx, bx + 18, cy + 92, colW - 36, 8, 4);
+                                    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+                                    ctx.fill();
+                                    this.roundRect(ctx, bx + 18, cy + 92, Math.max(8, (Math.min(100, c.val) / 100) * (colW - 36)), 8, 4);
+                                    ctx.fillStyle = '#9EFF4D';
+                                    ctx.fill();
+                                });
+                            }
+
+                            ctx.fillStyle = '#71717A';
+                            ctx.font = '600 ' + (isStory ? 22 : 16) + 'px system-ui, -apple-system, sans-serif';
+                            ctx.fillText('Terverifikasi Admin · GPA Rank', x0, H - pad - (isStory ? 34 : 22));
+
+                            const link = document.createElement('a');
+                            link.download = 'gpa-rank-' + this.card.slug + '-' + format + '.png';
+                            link.href = canvas.toDataURL('image/png');
+                            link.click();
+                        },
+                        async copyToClipboard(text, flag) {
+                            try {
+                                await navigator.clipboard.writeText(text);
+                                this[flag] = true;
+                                setTimeout(() => this[flag] = false, 2200);
+                            } catch (e) {}
+                        }
+                     }">
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-[#9EFF4D]">Bagikan & Ekspor Rank ke Sosial Media</span>
+                            <p class="mt-1 text-xs text-zinc-400">
+                                Unduh kartu peringkatmu sebagai PNG (Instagram Story / LinkedIn / X) atau bagikan langsung ke media sosial.
+                                @if (! $shareCard['canPublicShare'])
+                                    <span class="text-amber-300">Aktifkan mode publik & pilih prodi di Profil agar tautan kartu publik bisa dibuka temanmu.</span>
+                                @endif
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                            <button type="button" @click="exportRankPng('story')"
+                                    class="rounded-full bg-[#9EFF4D] px-4 py-2 font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                                PNG Story (4:5)
+                            </button>
+                            <button type="button" @click="exportRankPng('landscape')"
+                                    class="rounded-full border border-[#9EFF4D]/40 bg-[#9EFF4D]/10 px-4 py-2 font-extrabold uppercase tracking-wider text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
+                                PNG Landscape
+                            </button>
+                            <a href="https://wa.me/?text={{ urlencode($shareCard['shareText'].' '.$shareCard['shareUrl']) }}"
+                               target="_blank" rel="noopener"
+                               class="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-emerald-300 transition hover:bg-emerald-500/20">
+                                WhatsApp
+                            </a>
+                            <a href="https://twitter.com/intent/tweet?text={{ urlencode($shareCard['shareText']) }}&url={{ urlencode($shareCard['shareUrl']) }}"
+                               target="_blank" rel="noopener"
+                               class="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-white transition hover:border-white/35">
+                                X
+                            </a>
+                            <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode($shareCard['shareUrl']) }}"
+                               target="_blank" rel="noopener"
+                               class="rounded-full border border-sky-400/30 bg-sky-500/10 px-3.5 py-2 text-sky-300 transition hover:bg-sky-500/20">
+                                LinkedIn
+                            </a>
+                            <button type="button" @click="copyToClipboard(card.shareText + ' ' + card.shareUrl, 'copiedCaption')"
+                                    class="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                                <span x-text="copiedCaption ? '✓ Tersalin!' : 'Salin Caption'"></span>
+                            </button>
+                            @if ($shareCard['publicShareUrl'])
+                                <a href="{{ $shareCard['publicShareUrl'] }}"
+                                   class="rounded-full border border-[#9EFF4D]/35 bg-white/5 px-3.5 py-2 text-[#9EFF4D] transition hover:bg-[#9EFF4D]/15">
+                                    Kartu Publik →
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Mahasiswa: Interactive Smooth Curve Chart (Tren IPS & Skor Komposit) -->
                 <x-trend-chart :series="$chartSeries" />
 

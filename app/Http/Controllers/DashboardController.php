@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\ScoreService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -116,6 +118,7 @@ class DashboardController extends Controller
             $nextTier
         );
         $simulatorSeed = $this->buildSimulatorSeed($approvedSemesters, $contributions, $score, $scoreService);
+        $shareCard = $this->buildShareCard($user, $score, $prodiRank, $simulatorSeed);
 
         return view('dashboard', [
             'isAdmin' => false,
@@ -130,7 +133,66 @@ class DashboardController extends Controller
             'nextTier' => $nextTier,
             'recommendations' => $recommendations,
             'simulatorSeed' => $simulatorSeed,
+            'shareCard' => $shareCard,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $score
+     * @param  array<string, mixed>  $prodiRank
+     * @param  array<string, mixed>  $simulatorSeed
+     * @return array<string, mixed>
+     */
+    private function buildShareCard(
+        User $user,
+        array $score,
+        array $prodiRank,
+        array $simulatorSeed
+    ): array {
+        $ipk = $simulatorSeed['totalSks'] > 0
+            ? round($simulatorSeed['totalBobot'] / $simulatorSeed['totalSks'], 2)
+            : 0.0;
+
+        $canPublicShare = (bool) ($user->tampil_publik && $user->prodi_id);
+        $publicShareUrl = ($canPublicShare && Route::has('leaderboard.share'))
+            ? route('leaderboard.share', $user)
+            : null;
+        $fallbackUrl = Route::has('leaderboard.index')
+            ? route('leaderboard.index', array_filter(['prodi_id' => $user->prodi_id]))
+            : url('/');
+
+        $rankLabel = $prodiRank['rank']
+            ? sprintf('Peringkat #%d dari %d (Top %d%%) di %s', $prodiRank['rank'], $prodiRank['total_students'], $prodiRank['percentile'], $user->prodi?->nama ?? 'Prodi')
+            : 'Progres prestasi akademik';
+
+        $shareText = sprintf(
+            '%s — Skor Komposit %s (Tier %s) di GPA Rank!',
+            $rankLabel,
+            number_format((float) $score['total'], 2),
+            $score['tier']
+        );
+
+        return [
+            'name' => $user->name,
+            'prodi' => $user->prodi?->nama ?? 'GPA Rank Student',
+            'angkatan' => $user->angkatan ? 'Angkatan '.$user->angkatan : 'Mahasiswa Aktif',
+            'rank' => $prodiRank['rank'],
+            'totalStudents' => $prodiRank['total_students'],
+            'percentile' => $prodiRank['percentile'],
+            'total' => (float) $score['total'],
+            'tier' => (string) $score['tier'],
+            'akademik' => (float) $score['akademik'],
+            'progres' => (float) $score['progres'],
+            'konsistensi' => (float) $score['konsistensi'],
+            'kontribusi' => (float) $score['kontribusi'],
+            'ipk' => $ipk,
+            'approvedSemesters' => (int) $simulatorSeed['approvedSemesters'],
+            'canPublicShare' => $canPublicShare,
+            'publicShareUrl' => $publicShareUrl,
+            'shareUrl' => $publicShareUrl ?? $fallbackUrl,
+            'shareText' => $shareText,
+            'slug' => Str::slug($user->name),
+        ];
     }
 
     /**
