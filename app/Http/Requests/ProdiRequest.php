@@ -19,13 +19,19 @@ class ProdiRequest extends FormRequest
     public function rules(): array
     {
         $prodiId = $this->route('prodi')?->id;
+        $facultyId = $this->input('faculty_id');
 
         return [
+            'faculty_id' => ['nullable', 'integer', 'exists:faculties,id'],
             'nama' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('prodis', 'nama')->ignore($prodiId),
+                Rule::unique('prodis', 'nama')
+                    ->where(fn ($query) => $facultyId
+                        ? $query->where('faculty_id', $facultyId)
+                        : $query->whereNull('faculty_id'))
+                    ->ignore($prodiId),
             ],
         ];
     }
@@ -36,9 +42,10 @@ class ProdiRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'faculty_id.exists' => 'Fakultas yang dipilih tidak valid.',
             'nama.required' => 'Nama program studi wajib diisi.',
             'nama.max' => 'Nama program studi maksimal 100 karakter.',
-            'nama.unique' => 'Program studi dengan nama tersebut sudah terdaftar.',
+            'nama.unique' => 'Program studi dengan nama tersebut sudah terdaftar pada fakultas ini.',
         ];
     }
 }
