@@ -181,8 +181,11 @@ class DashboardController extends Controller
             ? route('leaderboard.index', array_filter(['prodi_id' => $user->prodi_id]))
             : url('/');
 
+        $university = $user->prodi?->faculty?->university;
+        $faculty = $user->prodi?->faculty;
+
         $rankLabel = $prodiRank['rank']
-            ? sprintf('Peringkat #%d dari %d (Top %d%%) di %s', $prodiRank['rank'], $prodiRank['total_students'], $prodiRank['percentile'], $user->prodi?->nama ?? 'Prodi')
+            ? sprintf('Peringkat #%d dari %d (Top %d%%) di %s', $prodiRank['rank'], $prodiRank['total_students'], $prodiRank['percentile'], $user->prodi?->full_label ?? 'Prodi')
             : 'Progres prestasi akademik';
 
         $shareText = sprintf(
@@ -194,7 +197,12 @@ class DashboardController extends Controller
 
         return [
             'name' => $user->name,
-            'prodi' => $user->prodi?->nama ?? 'GPA Rank Student',
+            'prodi' => $user->prodi?->full_label ?? 'GPA Rank Student',
+            'prodiName' => $user->prodi?->nama ?? 'Prodi belum diatur',
+            'facultyName' => $faculty?->nama,
+            'universityName' => $university?->nama,
+            'universityShort' => $university?->singkatan ?? $university?->monogram,
+            'universityLogoUrl' => $university?->logo_url,
             'angkatan' => $user->angkatan ? 'Angkatan '.$user->angkatan : 'Mahasiswa Aktif',
             'rank' => $prodiRank['rank'],
             'totalStudents' => $prodiRank['total_students'],

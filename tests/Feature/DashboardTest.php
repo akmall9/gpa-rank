@@ -61,6 +61,8 @@ class DashboardTest extends TestCase
             ->assertSee('Simulator What-If Skor')
             ->assertSee('Perbandingan vs Rata-Rata Prodi')
             ->assertSee('Bagikan & Ekspor Rank ke Sosial Media', false)
+            ->assertSee('PNG IG Story (9:16)')
+            ->assertSee('PNG IG Feed (4:5)')
             ->assertSee('KHS belum terbaca jelas.');
     }
 
