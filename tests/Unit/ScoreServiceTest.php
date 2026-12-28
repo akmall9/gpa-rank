@@ -18,7 +18,7 @@ class ScoreServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new ScoreService();
+        $this->service = new ScoreService;
     }
 
     public function test_hitung_ips_mengembalikan_nol_jika_tidak_ada_mata_kuliah(): void
