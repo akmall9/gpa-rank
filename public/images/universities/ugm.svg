@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+    <defs>
+        <linearGradient id="ugmBg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1E3A5F"/>
+            <stop offset="55%" stop-color="#0E2440"/>
+            <stop offset="100%" stop-color="#081527"/>
+        </linearGradient>
+        <linearGradient id="ugmGold" x1="24" y1="16" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDE047"/>
+            <stop offset="55%" stop-color="#EAB308"/>
+            <stop offset="100%" stop-color="#B45309"/>
+        </linearGradient>
+    </defs>
+    <circle cx="64" cy="64" r="60" fill="url(#ugmBg)" stroke="url(#ugmGold)" stroke-width="5"/>
+    <circle cx="64" cy="64" r="52" stroke="#EAB308" stroke-opacity="0.45" stroke-width="1.5"/>
+    <!-- 5-petal lotus & star crest -->
+    <g fill="url(#ugmGold)" fill-opacity="0.92">
+        <path d="M64 19L71 36L89 36L75 47L80 65L64 54L48 65L53 47L39 36L57 36L64 19Z"/>
+    </g>
+    <circle cx="64" cy="45" r="10" fill="#0E2440" stroke="#FEF08A" stroke-width="2.5"/>
+    <circle cx="64" cy="45" r="4" fill="#FEF08A"/>
+    <!-- Bottom golden ribbon -->
+    <rect x="28" y="83" width="72" height="24" rx="12" fill="url(#ugmGold)"/>
+    <text x="64" y="100" text-anchor="middle" fill="#081527" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="900" letter-spacing="2">UGM</text>
+</svg>
