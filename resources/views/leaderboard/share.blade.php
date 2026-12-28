@@ -17,7 +17,7 @@
     @php
         $cardPayload = [
             'name' => $student->name,
-            'prodi' => $student->prodi->nama,
+            'prodi' => $student->prodi->full_label,
             'angkatan' => $student->angkatan ? 'Angkatan '.$student->angkatan : 'Mahasiswa Aktif',
             'rank' => $rank,
             'totalStudents' => $totalStudents,
@@ -279,7 +279,7 @@
                         <div class="mt-5">
                             <h3 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{{ $student->name }}</h3>
                             <p class="mt-1 text-xs font-semibold text-zinc-400">
-                                {{ $student->prodi->nama }}
+                                {{ $student->prodi->full_label }}
                                 @if ($student->angkatan)
                                     · Angkatan {{ $student->angkatan }}
                                 @endif

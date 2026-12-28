@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Faculty;
 use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\University;
 use App\Models\User;
 use App\Services\ScoreService;
 use Illuminate\Http\Request;
@@ -13,21 +15,80 @@ class LeaderboardController extends Controller
 {
     public function index(Request $request, ScoreService $scoreService): View
     {
-        $prodis = Prodi::orderBy('nama')->get();
-
-        $requestedProdiId = $request->query('prodi_id');
-        $selectedProdiId = null;
-
-        if ($requestedProdiId !== null && $requestedProdiId !== '') {
-            $selected = $prodis->firstWhere('id', (int) $requestedProdiId);
-            $selectedProdiId = $selected?->id;
-        } elseif ($request->user()?->prodi_id) {
-            $selectedProdiId = $request->user()->prodi_id;
-        } else {
-            $selectedProdiId = $prodis->first()?->id;
+        $scope = (string) $request->query('scope', 'prodi');
+        if (! in_array($scope, ['prodi', 'fakultas', 'universitas'], true)) {
+            $scope = 'prodi';
         }
 
-        $selectedProdi = $selectedProdiId ? $prodis->firstWhere('id', $selectedProdiId) : null;
+        $universities = University::orderBy('nama')->get();
+        $allFaculties = Faculty::with('university')->orderBy('nama')->get();
+        $allProdis = Prodi::with('faculty.university')->orderBy('nama')->get();
+
+        $userProdi = $request->user()?->prodi?->loadMissing('faculty.university');
+
+        $reqUniId = $request->query('university_id');
+        $reqFacId = $request->query('faculty_id');
+        $reqProdiId = $request->query('prodi_id');
+
+        // Tentukan seleksi prodi / fakultas / universitas secara konsisten
+        $selectedProdiId = null;
+        $selectedFacultyId = null;
+        $selectedUniversityId = null;
+
+        if ($reqProdiId !== null && $reqProdiId !== '') {
+            $foundProdi = $allProdis->firstWhere('id', (int) $reqProdiId);
+            if ($foundProdi) {
+                $selectedProdiId = $foundProdi->id;
+                $selectedFacultyId = $foundProdi->faculty_id;
+                $selectedUniversityId = $foundProdi->faculty?->university_id;
+            }
+        }
+
+        if ($selectedFacultyId === null && $reqFacId !== null && $reqFacId !== '') {
+            $foundFac = $allFaculties->firstWhere('id', (int) $reqFacId);
+            if ($foundFac) {
+                $selectedFacultyId = $foundFac->id;
+                $selectedUniversityId = $foundFac->university_id;
+            }
+        }
+
+        if ($selectedUniversityId === null && $reqUniId !== null && $reqUniId !== '') {
+            $foundUni = $universities->firstWhere('id', (int) $reqUniId);
+            if ($foundUni) {
+                $selectedUniversityId = $foundUni->id;
+            }
+        }
+
+        // Default bila belum dipilih di query
+        if ($selectedUniversityId === null) {
+            $selectedUniversityId = $userProdi?->faculty?->university_id ?? $universities->first()?->id;
+        }
+
+        $faculties = $selectedUniversityId !== null
+            ? $allFaculties->where('university_id', $selectedUniversityId)->values()
+            : $allFaculties;
+
+        if ($selectedFacultyId === null) {
+            $selectedFacultyId = $userProdi?->faculty_id ?? $faculties->first()?->id;
+        }
+
+        $prodis = $allProdis
+            ->when($selectedUniversityId !== null && $allProdis->contains(fn (Prodi $p) => $p->faculty_id !== null), function ($collection) use ($selectedUniversityId) {
+                $scoped = $collection->filter(fn (Prodi $p) => $p->faculty?->university_id === $selectedUniversityId)->values();
+
+                return $scoped->isNotEmpty() ? $scoped : $collection;
+            })
+            ->values();
+
+        if ($selectedProdiId === null && $scope === 'prodi') {
+            $selectedProdiId = ($userProdi && $prodis->contains('id', $userProdi->id))
+                ? $userProdi->id
+                : $prodis->first()?->id;
+        }
+
+        $selectedUniversity = $selectedUniversityId ? $universities->firstWhere('id', $selectedUniversityId) : null;
+        $selectedFaculty = $selectedFacultyId ? $allFaculties->firstWhere('id', $selectedFacultyId) : null;
+        $selectedProdi = $selectedProdiId ? $allProdis->firstWhere('id', $selectedProdiId) : null;
 
         $search = trim((string) $request->query('q', ''));
         $angkatanQuery = $request->query('angkatan');
@@ -42,6 +103,23 @@ class LeaderboardController extends Controller
         $validSorts = ['total', 'akademik', 'progres', 'konsistensi', 'kontribusi'];
         if (! in_array($sortBy, $validSorts, true)) {
             $sortBy = 'total';
+        }
+
+        $studentsQuery = User::query()
+            ->with(['prodi.faculty.university', 'semesters.courseGrades', 'contributions'])
+            ->where('role', User::ROLE_MAHASISWA)
+            ->where('tampil_publik', true);
+
+        $hasScopeTarget = false;
+        if ($scope === 'universitas' && $selectedUniversityId !== null) {
+            $studentsQuery->whereHas('prodi.faculty', fn ($f) => $f->where('university_id', $selectedUniversityId));
+            $hasScopeTarget = true;
+        } elseif ($scope === 'fakultas' && $selectedFacultyId !== null) {
+            $studentsQuery->whereHas('prodi', fn ($p) => $p->where('faculty_id', $selectedFacultyId));
+            $hasScopeTarget = true;
+        } elseif ($scope === 'prodi' && $selectedProdiId !== null) {
+            $studentsQuery->where('prodi_id', $selectedProdiId);
+            $hasScopeTarget = true;
         }
 
         $allRankings = collect();
@@ -59,13 +137,8 @@ class LeaderboardController extends Controller
         ];
         $myRankEntry = null;
 
-        if ($selectedProdiId !== null) {
-            $students = User::query()
-                ->with(['prodi', 'semesters.courseGrades', 'contributions'])
-                ->where('role', User::ROLE_MAHASISWA)
-                ->where('tampil_publik', true)
-                ->where('prodi_id', $selectedProdiId)
-                ->get();
+        if ($hasScopeTarget) {
+            $students = $studentsQuery->get();
 
             $availableAngkatans = $students
                 ->pluck('angkatan')
@@ -156,7 +229,7 @@ class LeaderboardController extends Controller
             })
             ->values();
 
-        // Ringkasan perbandingan antar-prodi (mahasiswa publik)
+        // Ringkasan perbandingan antar-prodi (pada universitas terpilih atau global)
         $allPublicByProdi = User::query()
             ->with(['semesters.courseGrades', 'contributions'])
             ->where('role', User::ROLE_MAHASISWA)
@@ -185,8 +258,24 @@ class LeaderboardController extends Controller
             ->sortByDesc('avg')
             ->values();
 
+        $scopeTitle = match ($scope) {
+            'universitas' => $selectedUniversity?->label ?? 'Universitas',
+            'fakultas' => $selectedFaculty
+                ? "{$selectedFaculty->nama} — ".($selectedFaculty->university?->singkatan ?? $selectedFaculty->university?->nama)
+                : 'Fakultas',
+            default => $selectedProdi?->full_label ?? 'Program Studi',
+        };
+
         return view('leaderboard.index', [
+            'scope' => $scope,
+            'scopeTitle' => $scopeTitle,
+            'universities' => $universities,
+            'faculties' => $faculties,
             'prodis' => $prodis,
+            'selectedUniversity' => $selectedUniversity,
+            'selectedUniversityId' => $selectedUniversityId,
+            'selectedFaculty' => $selectedFaculty,
+            'selectedFacultyId' => $selectedFacultyId,
             'selectedProdi' => $selectedProdi,
             'selectedProdiId' => $selectedProdiId,
             'rankings' => $rankings,
@@ -215,7 +304,7 @@ class LeaderboardController extends Controller
             abort(404);
         }
 
-        $user->load(['prodi', 'semesters.courseGrades', 'contributions']);
+        $user->load(['prodi.faculty.university', 'semesters.courseGrades', 'contributions']);
 
         $students = User::query()
             ->with(['semesters.courseGrades', 'contributions'])
@@ -273,7 +362,7 @@ class LeaderboardController extends Controller
             $rank,
             $totalStudents,
             $percentile,
-            $user->prodi->nama,
+            $user->prodi->full_label,
             number_format((float) $entry['score']['total'], 2),
             $entry['score']['tier']
         );

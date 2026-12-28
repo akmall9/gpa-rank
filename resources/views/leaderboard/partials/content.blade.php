@@ -1,13 +1,31 @@
 <div class="space-y-6">
-    <!-- Filter Prodi (Pill Bar + Form Fallback) -->
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="gpa-pill-nav max-w-full overflow-x-auto">
-            @foreach ($prodis as $prodi)
-                <a href="{{ route('leaderboard.index', ['prodi_id' => $prodi->id]) }}"
-                   class="whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition {{ (int) $selectedProdiId === (int) $prodi->id ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
-                    {{ $prodi->nama }}
-                </a>
-            @endforeach
+    <!-- Pilih Level Cakupan (Prodi / Fakultas / Universitas) + Universitas -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+            @if ($universities->isNotEmpty())
+                <div class="gpa-pill-nav">
+                    @foreach (['prodi' => 'Per Prodi', 'fakultas' => 'Per Fakultas', 'universitas' => 'Per Universitas'] as $scopeKey => $scopeLabel)
+                        <a href="{{ route('leaderboard.index', array_filter(['scope' => $scopeKey, 'university_id' => $selectedUniversityId, 'faculty_id' => $scopeKey === 'fakultas' ? $selectedFacultyId : null])) }}"
+                           class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition {{ $scope === $scopeKey ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
+                            {{ $scopeLabel }}
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
+            @if ($universities->count() > 1)
+                <form action="{{ route('leaderboard.index') }}" method="GET" class="inline-flex items-center">
+                    <input type="hidden" name="scope" value="{{ $scope }}">
+                    <select name="university_id" onchange="this.form.submit()"
+                            class="rounded-full border border-white/15 bg-[#0B0C0B] px-4 py-1.5 text-xs font-bold text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                        @foreach ($universities as $uni)
+                            <option value="{{ $uni->id }}" @selected((int) $selectedUniversityId === (int) $uni->id)>
+                                {{ $uni->label }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
         </div>
 
         <span class="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-300">
@@ -15,12 +33,31 @@
         </span>
     </div>
 
-    @if ($selectedProdi)
-        <p class="text-xs text-zinc-400">
-            Menampilkan peringkat <strong class="text-white">{{ $selectedProdi->nama }}</strong> — hanya semester & kontribusi berstatus
-            <strong class="text-[#9EFF4D]">approved</strong> yang masuk perhitungan skor.
-        </p>
+    <!-- Filter Fakultas (jika scope = fakultas) atau Prodi (jika scope = prodi) -->
+    @if ($scope === 'fakultas' && $faculties->isNotEmpty())
+        <div class="gpa-pill-nav max-w-full overflow-x-auto">
+            @foreach ($faculties as $fac)
+                <a href="{{ route('leaderboard.index', ['scope' => 'fakultas', 'university_id' => $selectedUniversityId, 'faculty_id' => $fac->id]) }}"
+                   class="whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition {{ (int) $selectedFacultyId === (int) $fac->id ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
+                    {{ $fac->nama }}
+                </a>
+            @endforeach
+        </div>
+    @elseif ($scope === 'prodi')
+        <div class="gpa-pill-nav max-w-full overflow-x-auto">
+            @foreach ($prodis as $prodi)
+                <a href="{{ route('leaderboard.index', array_filter(['scope' => 'prodi', 'university_id' => $selectedUniversityId, 'prodi_id' => $prodi->id])) }}"
+                   class="whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition {{ (int) $selectedProdiId === (int) $prodi->id ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
+                    {{ $prodi->nama }}
+                </a>
+            @endforeach
+        </div>
     @endif
+
+    <p class="text-xs text-zinc-400">
+        Menampilkan peringkat <strong class="text-white">{{ $scopeTitle }}</strong> — hanya semester & kontribusi berstatus
+        <strong class="text-[#9EFF4D]">approved</strong> yang masuk perhitungan skor.
+    </p>
 
     @if ($prodiStats['total_students'] > 0)
         <!-- Statistik Prodi & Posisi Kamu -->
@@ -72,7 +109,14 @@
         <!-- Pencarian, Filter Angkatan/Tier & Pengurutan Komponen -->
         <form action="{{ route('leaderboard.index') }}" method="GET"
               class="gpa-card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-12">
-            @if ($selectedProdiId)
+            <input type="hidden" name="scope" value="{{ $scope }}">
+            @if ($selectedUniversityId)
+                <input type="hidden" name="university_id" value="{{ $selectedUniversityId }}">
+            @endif
+            @if ($scope === 'fakultas' && $selectedFacultyId)
+                <input type="hidden" name="faculty_id" value="{{ $selectedFacultyId }}">
+            @endif
+            @if ($scope === 'prodi' && $selectedProdiId)
                 <input type="hidden" name="prodi_id" value="{{ $selectedProdiId }}">
             @endif
 
@@ -229,12 +273,22 @@
                                 <td class="whitespace-nowrap px-5 py-4 font-extrabold tabular-nums text-white">
                                     #{{ $row['rank'] }}
                                 </td>
-                                <td class="whitespace-nowrap px-5 py-4 font-bold text-white">
-                                    {{ $row['user']->name }}
-                                    @if ($isCurrentUser)
-                                        <span class="ms-1.5 rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#9EFF4D]">
-                                            Kamu
-                                        </span>
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    <div class="font-bold text-white">
+                                        {{ $row['user']->name }}
+                                        @if ($isCurrentUser)
+                                            <span class="ms-1.5 rounded-full border border-[#9EFF4D]/30 bg-[#9EFF4D]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#9EFF4D]">
+                                                Kamu
+                                            </span>
+                                        @endif
+                                    </div>
+                                    @if ($scope !== 'prodi' && $row['user']->prodi)
+                                        <div class="text-[11px] text-zinc-400">
+                                            {{ $row['user']->prodi->nama }}
+                                            @if ($scope === 'universitas' && $row['user']->prodi->faculty)
+                                                · {{ $row['user']->prodi->faculty->nama }}
+                                            @endif
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 tabular-nums text-zinc-400">

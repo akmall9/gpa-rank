@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Contribution;
+use App\Models\Faculty;
 use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -212,5 +214,41 @@ class LeaderboardTest extends TestCase
         $this->get(route('leaderboard.share', $privat))->assertNotFound();
         $this->get(route('leaderboard.share', $tanpaProdi))->assertNotFound();
         $this->get(route('leaderboard.share', $admin))->assertNotFound();
+    }
+
+    public function test_leaderboard_mendukung_cakupan_fakultas_dan_universitas_lintas_kampus(): void
+    {
+        $ums = University::create(['nama' => 'Universitas Muhammadiyah Surakarta', 'singkatan' => 'UMS']);
+        $ugm = University::create(['nama' => 'Universitas Gadjah Mada', 'singkatan' => 'UGM']);
+
+        $fkiUms = Faculty::create(['university_id' => $ums->id, 'nama' => 'FKI']);
+        $febUms = Faculty::create(['university_id' => $ums->id, 'nama' => 'FEB']);
+        $fmipaUgm = Faculty::create(['university_id' => $ugm->id, 'nama' => 'FMIPA']);
+
+        $tiUms = Prodi::create(['faculty_id' => $fkiUms->id, 'nama' => 'Teknik Informatika']);
+        $siUms = Prodi::create(['faculty_id' => $fkiUms->id, 'nama' => 'Sistem Informasi']);
+        $mnjUms = Prodi::create(['faculty_id' => $febUms->id, 'nama' => 'Manajemen']);
+        $tiUgm = Prodi::create(['faculty_id' => $fmipaUgm->id, 'nama' => 'Teknik Informatika']);
+
+        User::factory()->create(['name' => 'Mhs TI UMS', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $tiUms->id, 'tampil_publik' => true]);
+        User::factory()->create(['name' => 'Mhs SI UMS', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $siUms->id, 'tampil_publik' => true]);
+        User::factory()->create(['name' => 'Mhs FEB UMS', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $mnjUms->id, 'tampil_publik' => true]);
+        User::factory()->create(['name' => 'Mhs TI UGM', 'role' => User::ROLE_MAHASISWA, 'prodi_id' => $tiUgm->id, 'tampil_publik' => true]);
+
+        // Scope fakultas FKI UMS -> tampilkan TI & SI UMS saja, bukan FEB UMS / TI UGM
+        $this->get(route('leaderboard.index', ['scope' => 'fakultas', 'university_id' => $ums->id, 'faculty_id' => $fkiUms->id]))
+            ->assertOk()
+            ->assertSee('Mhs TI UMS')
+            ->assertSee('Mhs SI UMS')
+            ->assertDontSee('Mhs FEB UMS')
+            ->assertDontSee('Mhs TI UGM');
+
+        // Scope universitas UMS -> tampilkan semua fakultas UMS (FKI & FEB), bukan UGM
+        $this->get(route('leaderboard.index', ['scope' => 'universitas', 'university_id' => $ums->id]))
+            ->assertOk()
+            ->assertSee('Mhs TI UMS')
+            ->assertSee('Mhs SI UMS')
+            ->assertSee('Mhs FEB UMS')
+            ->assertDontSee('Mhs TI UGM');
     }
 }

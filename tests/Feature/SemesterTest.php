@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Faculty;
+use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -248,5 +251,34 @@ class SemesterTest extends TestCase
         $this->actingAs($pemilik)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
         $this->actingAs($admin)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
         $this->actingAs($orangLain)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertForbidden();
+    }
+
+    public function test_admin_kampus_hanya_dapat_mengunduh_khs_mahasiswa_kampusnya_sendiri(): void
+    {
+        Storage::fake('local');
+
+        $ums = University::create(['nama' => 'Universitas Muhammadiyah Surakarta', 'singkatan' => 'UMS']);
+        $ugm = University::create(['nama' => 'Universitas Gadjah Mada', 'singkatan' => 'UGM']);
+
+        $fkiUms = Faculty::create(['university_id' => $ums->id, 'nama' => 'FKI']);
+        $fmipaUgm = Faculty::create(['university_id' => $ugm->id, 'nama' => 'FMIPA']);
+
+        $prodiUms = Prodi::create(['faculty_id' => $fkiUms->id, 'nama' => 'Teknik Informatika']);
+        $prodiUgm = Prodi::create(['faculty_id' => $fmipaUgm->id, 'nama' => 'Teknik Informatika']);
+
+        $adminUms = User::factory()->create(['role' => User::ROLE_ADMIN, 'university_id' => $ums->id]);
+        $mhsUms = User::factory()->create(['role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUms->id]);
+        $mhsUgm = User::factory()->create(['role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUgm->id]);
+
+        $khsUms = "khs/{$mhsUms->id}/sem1.pdf";
+        $khsUgm = "khs/{$mhsUgm->id}/sem1.pdf";
+        Storage::disk('local')->put($khsUms, 'khs-ums');
+        Storage::disk('local')->put($khsUgm, 'khs-ugm');
+
+        $semUms = $mhsUms->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING, 'khs_path' => $khsUms]);
+        $semUgm = $mhsUgm->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING, 'khs_path' => $khsUgm]);
+
+        $this->actingAs($adminUms)->get(route('semesters.khs.download', $semUms))->assertOk();
+        $this->actingAs($adminUms)->get(route('semesters.khs.download', $semUgm))->assertForbidden();
     }
 }
