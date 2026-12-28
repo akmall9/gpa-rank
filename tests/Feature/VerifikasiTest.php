@@ -126,4 +126,63 @@ class VerifikasiTest extends TestCase
             ->assertSee('Lonjakan IPS ekstrem')
             ->assertSee('File bukti tidak ditemukan');
     }
+
+    public function test_filter_status_verifikasi_dan_flag_belum_ada_mata_kuliah(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $mahasiswa = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+
+        $semesterKosong = $mahasiswa->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_PENDING,
+        ]);
+
+        $mahasiswa->contributions()->create([
+            'judul' => 'Sertifikasi Cloud Approved',
+            'kategori' => Contribution::KATEGORI_SERTIFIKASI,
+            'tingkat' => Contribution::TINGKAT_NASIONAL,
+            'bukti_path' => 'contributions/1/cloud.pdf',
+            'status' => Contribution::STATUS_APPROVED,
+        ]);
+
+        $mahasiswa->contributions()->create([
+            'judul' => 'Lomba Ditolak',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_KAMPUS,
+            'bukti_path' => 'contributions/1/lomba.pdf',
+            'status' => Contribution::STATUS_REJECTED,
+            'catatan_verifikator' => 'Dokumen tidak valid.',
+        ]);
+
+        // Reject semester tanpa catatan harus gagal validasi
+        $this->actingAs($admin)
+            ->patch(route('admin.verifikasi.semester', $semesterKosong), [
+                'status' => 'rejected',
+                'catatan_verifikator' => '',
+            ])
+            ->assertSessionHasErrors('catatan_verifikator');
+
+        // Filter pending menampilkan flag belum ada mata kuliah
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi.index', ['status' => 'pending']))
+            ->assertOk()
+            ->assertSee('Belum ada mata kuliah')
+            ->assertDontSee('Sertifikasi Cloud Approved');
+
+        // Filter approved hanya menampilkan data approved
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi.index', ['status' => 'approved']))
+            ->assertOk()
+            ->assertSee('Sertifikasi Cloud Approved')
+            ->assertDontSee('Lomba Ditolak');
+
+        // Filter rejected hanya menampilkan data rejected
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi.index', ['status' => 'rejected']))
+            ->assertOk()
+            ->assertSee('Lomba Ditolak')
+            ->assertDontSee('Sertifikasi Cloud Approved');
+    }
 }
