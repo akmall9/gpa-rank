@@ -23,7 +23,11 @@
                         · {{ $user->tampil_publik ? 'Tampil di Leaderboard Publik' : 'Mode Privat (Tersembunyi)' }}
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 print:hidden">
+                    <button type="button" onclick="window.print()"
+                            class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                        Cetak Ringkasan
+                    </button>
                     <x-tier-badge :tier="$score['tier']" size="lg" />
                 </div>
             </div>
@@ -241,6 +245,43 @@
 
                 <!-- Mahasiswa: Interactive Smooth Curve Chart (Tren IPS & Skor Komposit) -->
                 <x-trend-chart :series="$chartSeries" />
+
+                @if (! empty($prodiRank['averages']))
+                    <!-- Perbandingan Komponen vs Rata-Rata Prodi -->
+                    <div class="gpa-card gpa-spotlight-card p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Perbandingan vs Rata-Rata Prodi</span>
+                                <p class="mt-0.5 text-xs text-zinc-500">
+                                    Selisih tiap komponen skormu dibanding rata-rata {{ $prodiRank['total_students'] }} mahasiswa di {{ $user->prodi?->nama }}.
+                                </p>
+                            </div>
+                            @php $totalDiff = $prodiRank['averages']['total']['diff']; @endphp
+                            <span class="rounded-full border px-3 py-1 text-xs font-extrabold tabular-nums {{ $totalDiff >= 0 ? 'border-[#9EFF4D]/35 bg-[#9EFF4D]/15 text-[#9EFF4D]' : 'border-rose-400/35 bg-rose-400/10 text-rose-300' }}">
+                                Total: {{ $totalDiff >= 0 ? '+' : '' }}{{ number_format($totalDiff, 2) }} vs rata-rata ({{ number_format($prodiRank['averages']['total']['avg'], 2) }})
+                            </span>
+                        </div>
+
+                        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            @foreach (['akademik' => 'Akademik', 'progres' => 'Progres', 'konsistensi' => 'Konsistensi', 'kontribusi' => 'Kontribusi'] as $key => $label)
+                                @php
+                                    $item = $prodiRank['averages'][$key];
+                                    $isPositive = $item['diff'] >= 0;
+                                @endphp
+                                <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">{{ $label }}</div>
+                                    <div class="mt-2 flex items-baseline justify-between gap-1">
+                                        <span class="text-xl font-extrabold tabular-nums text-white">{{ number_format($score[$key], 1) }}</span>
+                                        <span class="text-xs font-extrabold tabular-nums {{ $isPositive ? 'text-[#9EFF4D]' : 'text-rose-400' }}">
+                                            {{ $isPositive ? '+' : '' }}{{ number_format($item['diff'], 1) }}
+                                        </span>
+                                    </div>
+                                    <div class="mt-1 text-[11px] text-zinc-500">Rata-rata prodi: {{ number_format($item['avg'], 1) }}</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Mahasiswa: Rekomendasi Cerdas + Simulator What-If Skor -->
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">

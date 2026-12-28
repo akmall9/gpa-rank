@@ -201,6 +201,15 @@ class DashboardController extends Controller
             ? round(max(0.0, (float) $above['score']['total'] - (float) $userScore['total']), 2)
             : null;
 
+        $prodiAverages = [];
+        foreach (['total', 'akademik', 'progres', 'konsistensi', 'kontribusi'] as $key) {
+            $avg = round((float) $ranked->avg(fn (array $entry) => (float) $entry['score'][$key]), 2);
+            $prodiAverages[$key] = [
+                'avg' => $avg,
+                'diff' => round((float) $userScore[$key] - $avg, 2),
+            ];
+        }
+
         return [
             'rank' => $rank,
             'total_students' => $totalStudents,
@@ -208,6 +217,7 @@ class DashboardController extends Controller
             'gap_to_above' => $gapToAbove,
             'above_name' => $above ? $above['user']->name : null,
             'is_public' => (bool) $user->tampil_publik,
+            'averages' => $prodiAverages,
         ];
     }
 

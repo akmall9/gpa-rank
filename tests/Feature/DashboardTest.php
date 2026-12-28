@@ -59,6 +59,7 @@ class DashboardTest extends TestCase
             ->assertSee('Menuju')
             ->assertSee('Gold')
             ->assertSee('Simulator What-If Skor')
+            ->assertSee('Perbandingan vs Rata-Rata Prodi')
             ->assertSee('KHS belum terbaca jelas.');
     }
 
