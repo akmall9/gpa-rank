@@ -167,4 +167,50 @@ class LeaderboardTest extends TestCase
             ->assertSeeInOrder(['Nadia Kontribusi', 'Raka Akademik'])
             ->assertSee('Ringkasan Perbandingan Antar-Prodi');
     }
+
+    public function test_halaman_share_kartu_rank_hanya_terbuka_untuk_mahasiswa_publik_berprodi(): void
+    {
+        $ti = Prodi::create(['nama' => 'Teknik Informatika']);
+
+        $publik = User::factory()->create([
+            'name' => 'Farhan Publik',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'angkatan' => 2024,
+            'tampil_publik' => true,
+        ]);
+        $sem = $publik->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_APPROVED]);
+        $sem->courseGrades()->create(['nama_mk' => 'Algoritma', 'sks' => 4, 'nilai' => 'A']);
+
+        $privat = User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => false,
+        ]);
+
+        $tanpaProdi = User::factory()->create([
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => null,
+            'tampil_publik' => true,
+        ]);
+
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+        ]);
+
+        // Publik berprodi bisa diakses tamu lengkap dengan tombol ekspor PNG & sosmed
+        $this->get(route('leaderboard.share', $publik))
+            ->assertOk()
+            ->assertSee('Farhan Publik')
+            ->assertSee('#1')
+            ->assertSee('Ekspor Gambar PNG')
+            ->assertSee('Bagikan ke Sosial Media');
+
+        // Privat, tanpa prodi, dan admin wajib 404 (privasi terjaga)
+        $this->get(route('leaderboard.share', $privat))->assertNotFound();
+        $this->get(route('leaderboard.share', $tanpaProdi))->assertNotFound();
+        $this->get(route('leaderboard.share', $admin))->assertNotFound();
+    }
 }

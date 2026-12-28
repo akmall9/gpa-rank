@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Prodi;
+use App\Models\Semester;
 use App\Models\User;
 use App\Services\ScoreService;
 use Illuminate\Http\Request;
@@ -201,6 +202,92 @@ class LeaderboardController extends Controller
                 'sort' => $sortBy,
             ],
             'hasActiveFilter' => $hasActiveFilter,
+        ]);
+    }
+
+    public function share(User $user, ScoreService $scoreService): View
+    {
+        if (
+            $user->role !== User::ROLE_MAHASISWA
+            || ! $user->tampil_publik
+            || ! $user->prodi_id
+        ) {
+            abort(404);
+        }
+
+        $user->load(['prodi', 'semesters.courseGrades', 'contributions']);
+
+        $students = User::query()
+            ->with(['semesters.courseGrades', 'contributions'])
+            ->where('role', User::ROLE_MAHASISWA)
+            ->where('tampil_publik', true)
+            ->where('prodi_id', $user->prodi_id)
+            ->get();
+
+        $ranked = $students
+            ->map(fn (User $student) => [
+                'user' => $student,
+                'score' => $scoreService->hitung($student),
+            ])
+            ->sort(function (array $a, array $b) {
+                $totalCmp = $b['score']['total'] <=> $a['score']['total'];
+                if ($totalCmp !== 0) {
+                    return $totalCmp;
+                }
+
+                $akademikCmp = $b['score']['akademik'] <=> $a['score']['akademik'];
+                if ($akademikCmp !== 0) {
+                    return $akademikCmp;
+                }
+
+                return strcmp($a['user']->name, $b['user']->name);
+            })
+            ->values();
+
+        $index = $ranked->search(fn (array $entry) => $entry['user']->id === $user->id);
+        abort_if($index === false, 404);
+
+        $entry = $ranked->get($index);
+        $rank = $index + 1;
+        $totalStudents = $ranked->count();
+        $percentile = (int) max(1, ceil(($rank / max(1, $totalStudents)) * 100));
+
+        $approvedSemesters = $user->semesters->where('status', Semester::STATUS_APPROVED);
+        $totalSks = 0;
+        $totalBobot = 0.0;
+        foreach ($approvedSemesters as $semester) {
+            foreach ($semester->courseGrades as $grade) {
+                $sks = (int) $grade->sks;
+                if ($sks <= 0) {
+                    continue;
+                }
+                $totalSks += $sks;
+                $totalBobot += (ScoreService::GRADE_WEIGHTS[$grade->nilai] ?? 0.0) * $sks;
+            }
+        }
+
+        $ipkApproved = $totalSks > 0 ? round($totalBobot / $totalSks, 2) : 0.0;
+        $shareUrl = route('leaderboard.share', $user);
+        $shareText = sprintf(
+            'Peringkat #%d dari %d (Top %d%%) di %s — Skor Komposit %s (Tier %s) di GPA Rank!',
+            $rank,
+            $totalStudents,
+            $percentile,
+            $user->prodi->nama,
+            number_format((float) $entry['score']['total'], 2),
+            $entry['score']['tier']
+        );
+
+        return view('leaderboard.share', [
+            'student' => $user,
+            'score' => $entry['score'],
+            'rank' => $rank,
+            'totalStudents' => $totalStudents,
+            'percentile' => $percentile,
+            'approvedSemestersCount' => $approvedSemesters->count(),
+            'ipkApproved' => $ipkApproved,
+            'shareUrl' => $shareUrl,
+            'shareText' => $shareText,
         ]);
     }
 }

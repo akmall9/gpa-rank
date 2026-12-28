@@ -45,3 +45,6 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/leaderboard', [LeaderboardController::class, 'index'])
     ->name('leaderboard.index');
+
+Route::get('/leaderboard/share/{user}', [LeaderboardController::class, 'share'])
+    ->name('leaderboard.share');

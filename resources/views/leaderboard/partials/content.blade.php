@@ -51,6 +51,12 @@
                             Selisih +{{ number_format($myRankEntry['gap_to_above'], 2) }} ke #{{ $myRankEntry['rank'] - 1 }}
                         @endif
                     </p>
+                    @if (auth()->check() && auth()->user()->tampil_publik && auth()->user()->prodi_id)
+                        <a href="{{ route('leaderboard.share', auth()->user()) }}"
+                           class="mt-2 inline-flex items-center rounded-full border border-[#9EFF4D]/40 bg-[#9EFF4D]/15 px-3 py-1 text-[11px] font-extrabold text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
+                            Bagikan Kartu Rank →
+                        </a>
+                    @endif
                 @else
                     <p class="mt-1.5 text-xs font-semibold text-zinc-400">
                         @auth
