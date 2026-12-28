@@ -54,10 +54,21 @@
         </div>
     @endif
 
-    <p class="text-xs text-zinc-400">
-        Menampilkan peringkat <strong class="text-white">{{ $scopeTitle }}</strong> — hanya semester & kontribusi berstatus
-        <strong class="text-[#9EFF4D]">approved</strong> yang masuk perhitungan skor.
-    </p>
+    @php
+        $activeUniversity = $universities->firstWhere('id', (int) $selectedUniversityId);
+    @endphp
+
+    <div class="flex items-center gap-3">
+        @if ($activeUniversity)
+            <img src="{{ $activeUniversity->logo_url }}"
+                 alt="Logo {{ $activeUniversity->nama }}"
+                 class="h-10 w-10 shrink-0 rounded-full border border-[#9EFF4D]/35 bg-[#0B0C0B] object-contain p-0.5">
+        @endif
+        <p class="text-xs text-zinc-400">
+            Menampilkan peringkat <strong class="text-white">{{ $scopeTitle }}</strong> — hanya semester & kontribusi berstatus
+            <strong class="text-[#9EFF4D]">approved</strong> yang masuk perhitungan skor.
+        </p>
+    </div>
 
     @if ($prodiStats['total_students'] > 0)
         <!-- Statistik Prodi & Posisi Kamu -->

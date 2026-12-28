@@ -202,12 +202,14 @@ class LeaderboardTest extends TestCase
             'tampil_publik' => true,
         ]);
 
-        // Publik berprodi bisa diakses tamu lengkap dengan tombol ekspor PNG & sosmed
+        // Publik berprodi bisa diakses tamu lengkap dengan tombol ekspor PNG Story 9:16 & sosmed
         $this->get(route('leaderboard.share', $publik))
             ->assertOk()
             ->assertSee('Farhan Publik')
             ->assertSee('#1')
             ->assertSee('Ekspor Gambar PNG')
+            ->assertSee('Instagram Story (9:16')
+            ->assertSee('Instagram Feed (4:5')
             ->assertSee('Bagikan ke Sosial Media');
 
         // Privat, tanpa prodi, dan admin wajib 404 (privasi terjaga)
