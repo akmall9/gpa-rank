@@ -28,7 +28,23 @@ class LeaderboardController extends Controller
 
         $selectedProdi = $selectedProdiId ? $prodis->firstWhere('id', $selectedProdiId) : null;
 
-        $rankings = collect();
+        $search = trim((string) $request->query('q', ''));
+        $angkatanQuery = $request->query('angkatan');
+        $angkatanFilter = ($angkatanQuery !== null && $angkatanQuery !== '') ? (int) $angkatanQuery : null;
+        $tierFilter = (string) $request->query('tier', '');
+        $validTiers = ['Diamond', 'Gold', 'Silver', 'Bronze'];
+        if (! in_array($tierFilter, $validTiers, true)) {
+            $tierFilter = '';
+        }
+
+        $allRankings = collect();
+        $availableAngkatans = collect();
+        $prodiStats = [
+            'total_students' => 0,
+            'avg_score' => 0.0,
+            'top_score' => 0.0,
+        ];
+        $myRankEntry = null;
 
         if ($selectedProdiId !== null) {
             $students = User::query()
@@ -38,7 +54,14 @@ class LeaderboardController extends Controller
                 ->where('prodi_id', $selectedProdiId)
                 ->get();
 
-            $rankings = $students
+            $availableAngkatans = $students
+                ->pluck('angkatan')
+                ->filter()
+                ->unique()
+                ->sortDesc()
+                ->values();
+
+            $allRankings = $students
                 ->map(fn (User $student) => [
                     'user' => $student,
                     'score' => $scoreService->hitung($student),
@@ -62,13 +85,62 @@ class LeaderboardController extends Controller
 
                     return $entry;
                 });
+
+            if ($allRankings->isNotEmpty()) {
+                $prodiStats = [
+                    'total_students' => $allRankings->count(),
+                    'avg_score' => round((float) $allRankings->avg(fn (array $r) => $r['score']['total']), 2),
+                    'top_score' => (float) $allRankings->first()['score']['total'],
+                ];
+
+                if ($request->user()) {
+                    $myIndex = $allRankings->search(fn (array $r) => $r['user']->id === $request->user()->id);
+                    if ($myIndex !== false) {
+                        $mine = $allRankings->get($myIndex);
+                        $above = $myIndex > 0 ? $allRankings->get($myIndex - 1) : null;
+                        $myRankEntry = [
+                            'rank' => $mine['rank'],
+                            'total' => $mine['score']['total'],
+                            'tier' => $mine['score']['tier'],
+                            'total_students' => $allRankings->count(),
+                            'gap_to_above' => $above
+                                ? round(max(0.0, (float) $above['score']['total'] - (float) $mine['score']['total']), 2)
+                                : null,
+                        ];
+                    }
+                }
+            }
         }
+
+        $hasActiveFilter = $search !== '' || $angkatanFilter !== null || $tierFilter !== '';
+
+        $rankings = $allRankings
+            ->when($search !== '', fn ($c) => $c->filter(
+                fn (array $r) => str_contains(mb_strtolower($r['user']->name), mb_strtolower($search))
+            ))
+            ->when($angkatanFilter !== null, fn ($c) => $c->filter(
+                fn (array $r) => (int) $r['user']->angkatan === $angkatanFilter
+            ))
+            ->when($tierFilter !== '', fn ($c) => $c->filter(
+                fn (array $r) => $r['score']['tier'] === $tierFilter
+            ))
+            ->values();
 
         return view('leaderboard.index', [
             'prodis' => $prodis,
             'selectedProdi' => $selectedProdi,
             'selectedProdiId' => $selectedProdiId,
             'rankings' => $rankings,
+            'podium' => $allRankings->take(3),
+            'prodiStats' => $prodiStats,
+            'myRankEntry' => $myRankEntry,
+            'availableAngkatans' => $availableAngkatans,
+            'filters' => [
+                'q' => $search,
+                'angkatan' => $angkatanFilter,
+                'tier' => $tierFilter,
+            ],
+            'hasActiveFilter' => $hasActiveFilter,
         ]);
     }
 }

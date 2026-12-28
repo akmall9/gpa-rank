@@ -80,4 +80,43 @@ class LeaderboardTest extends TestCase
             ->assertDontSee('Mahasiswa Privat')
             ->assertDontSee('Mahasiswa SI');
     }
+
+    public function test_pencarian_filter_angkatan_tier_dan_posisi_kamu_pada_leaderboard(): void
+    {
+        $ti = Prodi::create(['nama' => 'Teknik Informatika']);
+
+        $mhs1 = User::factory()->create([
+            'name' => 'Andi Angkatan 2024',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+            'angkatan' => 2024,
+        ]);
+        $sem1 = $mhs1->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_APPROVED]);
+        $sem1->courseGrades()->create(['nama_mk' => 'MK', 'sks' => 4, 'nilai' => 'A']);
+
+        $mhs2 = User::factory()->create([
+            'name' => 'Dewi Angkatan 2023',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+            'angkatan' => 2023,
+        ]);
+        $sem2 = $mhs2->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_APPROVED]);
+        $sem2->courseGrades()->create(['nama_mk' => 'MK', 'sks' => 4, 'nilai' => 'C']);
+
+        // Filter angkatan 2024 + pencarian
+        $this->get(route('leaderboard.index', ['prodi_id' => $ti->id, 'angkatan' => 2024, 'q' => 'Andi']))
+            ->assertOk()
+            ->assertSee('Andi Angkatan 2024')
+            ->assertDontSee('Dewi Angkatan 2023');
+
+        // Login sebagai mhs2 -> melihat kartu posisi #2 dan selisih poin ke #1
+        $this->actingAs($mhs2)
+            ->get(route('leaderboard.index', ['prodi_id' => $ti->id]))
+            ->assertOk()
+            ->assertSee('Posisi Kamu')
+            ->assertSee('#2')
+            ->assertSee('Selisih +');
+    }
 }
