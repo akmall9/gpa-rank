@@ -63,14 +63,14 @@
             </div>
         </div>
 
-        <!-- Pencarian & Filter Angkatan / Tier -->
+        <!-- Pencarian, Filter Angkatan/Tier & Pengurutan Komponen -->
         <form action="{{ route('leaderboard.index') }}" method="GET"
               class="gpa-card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-12">
             @if ($selectedProdiId)
                 <input type="hidden" name="prodi_id" value="{{ $selectedProdiId }}">
             @endif
 
-            <div class="sm:col-span-5">
+            <div class="sm:col-span-4">
                 <label for="lb-q" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cari Mahasiswa</label>
                 <input id="lb-q" type="text" name="q" value="{{ $filters['q'] }}"
                        placeholder="Ketik nama mahasiswa..."
@@ -90,14 +90,26 @@
                 </select>
             </div>
 
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
                 <label for="lb-tier" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Tier</label>
                 <select id="lb-tier" name="tier"
                         class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
-                    <option value="">Semua Tier</option>
+                    <option value="">Semua</option>
                     @foreach (['Diamond', 'Gold', 'Silver', 'Bronze'] as $tierOpt)
                         <option value="{{ $tierOpt }}" @selected($filters['tier'] === $tierOpt)>{{ $tierOpt }}</option>
                     @endforeach
+                </select>
+            </div>
+
+            <div class="sm:col-span-2">
+                <label for="lb-sort" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Urutkan</label>
+                <select id="lb-sort" name="sort"
+                        class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                    <option value="total" @selected($filters['sort'] === 'total')>Skor Total</option>
+                    <option value="akademik" @selected($filters['sort'] === 'akademik')>Akademik</option>
+                    <option value="progres" @selected($filters['sort'] === 'progres')>Progres</option>
+                    <option value="konsistensi" @selected($filters['sort'] === 'konsistensi')>Konsistensi</option>
+                    <option value="kontribusi" @selected($filters['sort'] === 'kontribusi')>Kontribusi</option>
                 </select>
             </div>
 
@@ -114,6 +126,18 @@
                 @endif
             </div>
         </form>
+
+        <!-- Distribusi Tier Prodi -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold uppercase tracking-wider text-zinc-500">Distribusi Tier:</span>
+            @foreach ($prodiStats['tiers'] as $tierLabel => $tierQty)
+                <a href="{{ route('leaderboard.index', ['prodi_id' => $selectedProdiId, 'tier' => $tierLabel]) }}"
+                   class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 transition hover:border-[#9EFF4D]/40">
+                    <x-tier-badge :tier="$tierLabel" size="sm" />
+                    <span class="font-extrabold tabular-nums text-white">{{ $tierQty }}</span>
+                </a>
+            @endforeach
+        </div>
     @endif
 
     @if ($rankings->isEmpty())
@@ -232,6 +256,37 @@
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+        </div>
+    @endif
+
+    @if ($prodiComparison->count() > 1)
+        <!-- Ringkasan Perbandingan Antar-Prodi -->
+        <div class="gpa-card gpa-spotlight-card p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Ringkasan Perbandingan Antar-Prodi</span>
+                    <p class="mt-0.5 text-xs text-zinc-500">Rata-rata skor komposit mahasiswa publik di masing-masing program studi.</p>
+                </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($prodiComparison as $item)
+                    <a href="{{ route('leaderboard.index', ['prodi_id' => $item['prodi']->id]) }}"
+                       class="rounded-2xl border p-4 transition {{ (int) $selectedProdiId === (int) $item['prodi']->id ? 'border-[#9EFF4D]/45 bg-[#9EFF4D]/[0.07]' : 'border-white/10 bg-white/[0.03] hover:border-white/25' }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="truncate text-sm font-extrabold text-white">{{ $item['prodi']->nama }}</span>
+                            <span class="text-xs font-semibold text-zinc-400">{{ $item['count'] }} mhs</span>
+                        </div>
+                        <div class="mt-2 flex items-baseline justify-between gap-2">
+                            <span class="text-xl font-extrabold tabular-nums text-[#9EFF4D]">{{ number_format($item['avg'], 2) }}</span>
+                            <span class="text-[11px] font-semibold text-zinc-400">Tertinggi: {{ number_format($item['top'], 2) }}</span>
+                        </div>
+                        <div class="gpa-bar-track mt-2">
+                            <div class="gpa-bar-fill" style="width: {{ min(100, $item['avg']) }}%;"></div>
+                        </div>
+                    </a>
+                @endforeach
             </div>
         </div>
     @endif

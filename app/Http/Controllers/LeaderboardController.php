@@ -37,12 +37,24 @@ class LeaderboardController extends Controller
             $tierFilter = '';
         }
 
+        $sortBy = (string) $request->query('sort', 'total');
+        $validSorts = ['total', 'akademik', 'progres', 'konsistensi', 'kontribusi'];
+        if (! in_array($sortBy, $validSorts, true)) {
+            $sortBy = 'total';
+        }
+
         $allRankings = collect();
         $availableAngkatans = collect();
         $prodiStats = [
             'total_students' => 0,
             'avg_score' => 0.0,
             'top_score' => 0.0,
+            'tiers' => [
+                'Diamond' => 0,
+                'Gold' => 0,
+                'Silver' => 0,
+                'Bronze' => 0,
+            ],
         ];
         $myRankEntry = null;
 
@@ -87,10 +99,19 @@ class LeaderboardController extends Controller
                 });
 
             if ($allRankings->isNotEmpty()) {
+                $tierCounts = ['Diamond' => 0, 'Gold' => 0, 'Silver' => 0, 'Bronze' => 0];
+                foreach ($allRankings as $entry) {
+                    $t = $entry['score']['tier'];
+                    if (isset($tierCounts[$t])) {
+                        $tierCounts[$t]++;
+                    }
+                }
+
                 $prodiStats = [
                     'total_students' => $allRankings->count(),
                     'avg_score' => round((float) $allRankings->avg(fn (array $r) => $r['score']['total']), 2),
                     'top_score' => (float) $allRankings->first()['score']['total'],
+                    'tiers' => $tierCounts,
                 ];
 
                 if ($request->user()) {
@@ -112,7 +133,7 @@ class LeaderboardController extends Controller
             }
         }
 
-        $hasActiveFilter = $search !== '' || $angkatanFilter !== null || $tierFilter !== '';
+        $hasActiveFilter = $search !== '' || $angkatanFilter !== null || $tierFilter !== '' || $sortBy !== 'total';
 
         $rankings = $allRankings
             ->when($search !== '', fn ($c) => $c->filter(
@@ -124,6 +145,43 @@ class LeaderboardController extends Controller
             ->when($tierFilter !== '', fn ($c) => $c->filter(
                 fn (array $r) => $r['score']['tier'] === $tierFilter
             ))
+            ->sort(function (array $a, array $b) use ($sortBy) {
+                $primary = $b['score'][$sortBy] <=> $a['score'][$sortBy];
+                if ($primary !== 0) {
+                    return $primary;
+                }
+
+                return $a['rank'] <=> $b['rank'];
+            })
+            ->values();
+
+        // Ringkasan perbandingan antar-prodi (mahasiswa publik)
+        $allPublicByProdi = User::query()
+            ->with(['semesters.courseGrades', 'contributions'])
+            ->where('role', User::ROLE_MAHASISWA)
+            ->where('tampil_publik', true)
+            ->whereNotNull('prodi_id')
+            ->get()
+            ->groupBy('prodi_id');
+
+        $prodiComparison = $prodis
+            ->map(function (Prodi $prodi) use ($allPublicByProdi, $scoreService) {
+                $group = $allPublicByProdi->get($prodi->id, collect());
+                if ($group->isEmpty()) {
+                    return null;
+                }
+
+                $scores = $group->map(fn (User $u) => $scoreService->hitung($u)['total']);
+
+                return [
+                    'prodi' => $prodi,
+                    'count' => $group->count(),
+                    'avg' => round((float) $scores->avg(), 2),
+                    'top' => round((float) $scores->max(), 2),
+                ];
+            })
+            ->filter()
+            ->sortByDesc('avg')
             ->values();
 
         return view('leaderboard.index', [
@@ -133,12 +191,14 @@ class LeaderboardController extends Controller
             'rankings' => $rankings,
             'podium' => $allRankings->take(3),
             'prodiStats' => $prodiStats,
+            'prodiComparison' => $prodiComparison,
             'myRankEntry' => $myRankEntry,
             'availableAngkatans' => $availableAngkatans,
             'filters' => [
                 'q' => $search,
                 'angkatan' => $angkatanFilter,
                 'tier' => $tierFilter,
+                'sort' => $sortBy,
             ],
             'hasActiveFilter' => $hasActiveFilter,
         ]);

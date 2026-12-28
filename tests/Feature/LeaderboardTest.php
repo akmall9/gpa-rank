@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Contribution;
 use App\Models\Prodi;
 use App\Models\Semester;
 use App\Models\User;
@@ -118,5 +119,52 @@ class LeaderboardTest extends TestCase
             ->assertSee('Posisi Kamu')
             ->assertSee('#2')
             ->assertSee('Selisih +');
+    }
+
+    public function test_sortir_komponen_kontribusi_dan_perbandingan_antar_prodi(): void
+    {
+        $ti = Prodi::create(['nama' => 'Teknik Informatika']);
+        $si = Prodi::create(['nama' => 'Sistem Informasi']);
+
+        // mhsAkademik unggul akademik, kontribusi 0
+        $mhsAkademik = User::factory()->create([
+            'name' => 'Raka Akademik',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+        ]);
+        $semA = $mhsAkademik->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_APPROVED]);
+        $semA->courseGrades()->create(['nama_mk' => 'MK', 'sks' => 4, 'nilai' => 'A']);
+
+        // mhsKontribusi unggul kontribusi (internasional = 50), akademik lebih rendah
+        $mhsKontribusi = User::factory()->create([
+            'name' => 'Nadia Kontribusi',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $ti->id,
+            'tampil_publik' => true,
+        ]);
+        $semK = $mhsKontribusi->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_APPROVED]);
+        $semK->courseGrades()->create(['nama_mk' => 'MK', 'sks' => 4, 'nilai' => 'C']);
+        $mhsKontribusi->contributions()->create([
+            'judul' => 'Juara Internasional',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_INTERNASIONAL,
+            'bukti_path' => 'contributions/1/inter.pdf',
+            'status' => Contribution::STATUS_APPROVED,
+        ]);
+
+        // Tambah 1 mahasiswa di SI agar perbandingan antar-prodi muncul
+        User::factory()->create([
+            'name' => 'Rina SI',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $si->id,
+            'tampil_publik' => true,
+        ]);
+
+        // Sort berdasarkan kontribusi -> Nadia Kontribusi harus tampil lebih dulu
+        $this->get(route('leaderboard.index', ['prodi_id' => $ti->id, 'sort' => 'kontribusi']))
+            ->assertOk()
+            ->assertSeeInOrder(['Nadia Kontribusi', 'Raka Akademik'])
+            ->assertSee('Ringkasan Perbandingan Antar-Prodi');
     }
 }
