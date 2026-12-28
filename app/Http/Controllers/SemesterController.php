@@ -29,8 +29,36 @@ class SemesterController extends Controller
                 return $semester;
             });
 
+        $approvedSemesters = $semesters->where('status', Semester::STATUS_APPROVED);
+        $approvedSks = 0;
+        $approvedBobot = 0.0;
+        $approvedCourses = 0;
+
+        foreach ($approvedSemesters as $approvedSem) {
+            foreach ($approvedSem->courseGrades as $grade) {
+                $sks = (int) $grade->sks;
+                if ($sks <= 0) {
+                    continue;
+                }
+                $approvedSks += $sks;
+                $approvedBobot += (ScoreService::GRADE_WEIGHTS[$grade->nilai] ?? 0.0) * $sks;
+                $approvedCourses++;
+            }
+        }
+
+        $ipkApproved = $approvedSks > 0 ? round($approvedBobot / $approvedSks, 2) : 0.0;
+        $approvedCount = $approvedSemesters->count();
+        $progressPct = round(min($approvedCount / 8, 1.0) * 100.0, 1);
+
         return view('semesters.index', [
             'semesters' => $semesters,
+            'academicSummary' => [
+                'ipk_approved' => $ipkApproved,
+                'approved_sks' => $approvedSks,
+                'approved_courses' => $approvedCourses,
+                'approved_semesters' => $approvedCount,
+                'progress_pct' => $progressPct,
+            ],
         ]);
     }
 
@@ -61,12 +89,23 @@ class SemesterController extends Controller
 
         $ips = $scoreService->hitungIps($semester);
         $totalSks = (int) $semester->courseGrades->sum('sks');
+        $gradeDistribution = $semester->courseGrades
+            ->countBy('nilai')
+            ->all();
+
+        $readinessChecklist = [
+            'has_grades' => $semester->courseGrades->isNotEmpty(),
+            'sks_normal' => $totalSks >= 1 && $totalSks <= 24,
+            'has_khs' => filled($semester->khs_path),
+        ];
 
         return view('semesters.show', [
             'semester' => $semester,
             'ips' => $ips,
             'totalSks' => $totalSks,
             'canEdit' => Gate::allows('update', $semester),
+            'gradeDistribution' => $gradeDistribution,
+            'readinessChecklist' => $readinessChecklist,
         ]);
     }
 

@@ -190,4 +190,33 @@ class SemesterTest extends TestCase
 
         $this->actingAs($admin)->get(route('semesters.index'))->assertForbidden();
     }
+
+    public function test_ringkasan_ipk_kumulatif_dan_checklist_kesiapan_verifikasi_tampil(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+
+        $sem1 = $mahasiswa->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_APPROVED,
+        ]);
+        $sem1->courseGrades()->create(['nama_mk' => 'Algoritma', 'sks' => 4, 'nilai' => 'A']);
+
+        $sem2 = $mahasiswa->semesters()->create([
+            'semester_ke' => 2,
+            'status' => Semester::STATUS_DRAFT,
+        ]);
+        $sem2->courseGrades()->create(['nama_mk' => 'Jaringan', 'sks' => 3, 'nilai' => 'AB']);
+
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.index'))
+            ->assertOk()
+            ->assertSee('IPK Kumulatif (Approved)')
+            ->assertSee('4.00');
+
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.show', $sem2))
+            ->assertOk()
+            ->assertSee('Minimal 1 mata kuliah tercatat')
+            ->assertSee('Dokumen KHS sudah diunggah');
+    }
 }

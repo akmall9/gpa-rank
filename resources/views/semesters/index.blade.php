@@ -16,6 +16,34 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            @if ($semesters->isNotEmpty())
+                <!-- Ringkasan Akademik Kumulatif -->
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="gpa-card gpa-spotlight-card border-[#9EFF4D]/35 p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">IPK Kumulatif (Approved)</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-[#9EFF4D]">
+                            {{ number_format($academicSummary['ipk_approved'], 2) }}
+                            <span class="text-sm font-semibold text-zinc-500">/ 4.00</span>
+                        </p>
+                        <p class="mt-1 text-xs text-zinc-500">Rata-rata berbobot SKS dari semester disetujui.</p>
+                    </div>
+                    <div class="gpa-card gpa-spotlight-card p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Total SKS Terverifikasi</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">{{ $academicSummary['approved_sks'] }}</p>
+                        <p class="mt-1 text-xs text-zinc-500">{{ $academicSummary['approved_courses'] }} mata kuliah disetujui admin.</p>
+                    </div>
+                    <div class="gpa-card gpa-spotlight-card p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Progres Target 8 Semester</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">
+                            {{ $academicSummary['approved_semesters'] }}<span class="text-base font-semibold text-zinc-500"> / 8</span>
+                        </p>
+                        <div class="gpa-bar-track mt-3">
+                            <div class="gpa-bar-fill" style="width: {{ $academicSummary['progress_pct'] }}%;"></div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             @if ($semesters->isEmpty())
                 <x-empty-state
                     title="Belum ada data semester"

@@ -43,6 +43,17 @@
                     <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Total SKS</p>
                     <p class="mt-2 text-4xl font-extrabold tabular-nums text-white">{{ $totalSks }}</p>
                     <p class="mt-1 text-xs text-zinc-500">{{ $semester->courseGrades->count() }} mata kuliah tercatat.</p>
+                    @if (! empty($gradeDistribution))
+                        <div class="mt-2.5 flex flex-wrap gap-1.5">
+                            @foreach ($gradeOptions as $opt)
+                                @if (! empty($gradeDistribution[$opt]))
+                                    <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
+                                        {{ $opt }}: <strong class="text-[#9EFF4D]">{{ $gradeDistribution[$opt] }}</strong>
+                                    </span>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
                 <div class="gpa-card gpa-spotlight-card p-5">
                     <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Dokumen KHS (Private)</p>
@@ -255,6 +266,22 @@
                             <p class="mt-1 text-xs leading-relaxed text-zinc-400">
                                 Pastikan seluruh mata kuliah sudah sesuai KHS dan dokumen KHS sudah diunggah sebelum mengajukan.
                             </p>
+
+                            <ul class="mt-3 space-y-1.5 rounded-2xl border border-white/10 bg-[#0B0C0B] p-3.5 text-xs">
+                                <li class="flex items-center gap-2 {{ $readinessChecklist['has_grades'] ? 'text-[#9EFF4D]' : 'text-rose-300' }}">
+                                    <span>{{ $readinessChecklist['has_grades'] ? '✓' : '✕' }}</span>
+                                    <span>Minimal 1 mata kuliah tercatat</span>
+                                </li>
+                                <li class="flex items-center gap-2 {{ $readinessChecklist['sks_normal'] ? 'text-[#9EFF4D]' : 'text-amber-300' }}">
+                                    <span>{{ $readinessChecklist['sks_normal'] ? '✓' : '!' }}</span>
+                                    <span>Total SKS wajar (1–24 SKS)</span>
+                                </li>
+                                <li class="flex items-center gap-2 {{ $readinessChecklist['has_khs'] ? 'text-[#9EFF4D]' : 'text-rose-300' }}">
+                                    <span>{{ $readinessChecklist['has_khs'] ? '✓' : '✕' }}</span>
+                                    <span>Dokumen KHS sudah diunggah</span>
+                                </li>
+                            </ul>
+
                             <form action="{{ route('semesters.submit', $semester) }}" method="POST" class="mt-4"
                                   onsubmit="return confirm('Ajukan Semester {{ $semester->semester_ke }} untuk diverifikasi admin? Data tidak dapat diubah selama menunggu verifikasi.');">
                                 @csrf
