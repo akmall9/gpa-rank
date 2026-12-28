@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\VerifikasiRequest;
 use App\Models\Contribution;
+use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\User;
 use App\Services\ScoreService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VerifikasiController extends Controller
 {
@@ -21,9 +24,16 @@ class VerifikasiController extends Controller
             $statusFilter = 'pending';
         }
 
+        $search = trim((string) $request->query('q', ''));
+        $prodiId = $request->query('prodi_id');
+        $prodiFilter = ($prodiId !== null && $prodiId !== '') ? (int) $prodiId : null;
+        $flaggedOnly = $request->boolean('flagged');
+
         $semesters = Semester::query()
             ->with(['user.prodi', 'courseGrades', 'user.semesters.courseGrades'])
             ->where('status', $statusFilter)
+            ->when($prodiFilter !== null, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('prodi_id', $prodiFilter)))
+            ->when($search !== '', fn ($q) => $q->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
             ->latest('updated_at')
             ->get()
             ->map(function (Semester $semester) use ($scoreService) {
@@ -35,11 +45,18 @@ class VerifikasiController extends Controller
                 $semester->flags = $this->buildSemesterFlags($semester, $ips, $totalSks, $scoreService);
 
                 return $semester;
-            });
+            })
+            ->when($flaggedOnly, fn ($c) => $c->filter(fn (Semester $s) => ! empty($s->flags)))
+            ->values();
 
         $contributions = Contribution::query()
             ->with('user.prodi')
             ->where('status', $statusFilter)
+            ->when($prodiFilter !== null, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('prodi_id', $prodiFilter)))
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('judul', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            }))
             ->latest('updated_at')
             ->get()
             ->map(function (Contribution $contribution) {
@@ -47,14 +64,87 @@ class VerifikasiController extends Controller
                 $contribution->flags = $this->buildContributionFlags($contribution);
 
                 return $contribution;
-            });
+            })
+            ->when($flaggedOnly, fn ($c) => $c->filter(fn (Contribution $item) => ! empty($item->flags)))
+            ->values();
 
         return view('admin.verifikasi.index', [
             'statusFilter' => $statusFilter,
+            'prodis' => Prodi::orderBy('nama')->get(),
+            'filters' => [
+                'q' => $search,
+                'prodi_id' => $prodiFilter,
+                'flagged' => $flaggedOnly,
+            ],
             'semesters' => $semesters,
             'contributions' => $contributions,
             'pendingSemestersCount' => Semester::where('status', Semester::STATUS_PENDING)->count(),
             'pendingContributionsCount' => Contribution::where('status', Contribution::STATUS_PENDING)->count(),
+        ]);
+    }
+
+    public function exportRekap(Request $request, ScoreService $scoreService): StreamedResponse
+    {
+        $prodiId = $request->query('prodi_id');
+        $prodiFilter = ($prodiId !== null && $prodiId !== '') ? (int) $prodiId : null;
+
+        $students = User::query()
+            ->with(['prodi', 'semesters.courseGrades', 'contributions'])
+            ->where('role', User::ROLE_MAHASISWA)
+            ->when($prodiFilter !== null, fn ($q) => $q->where('prodi_id', $prodiFilter))
+            ->get()
+            ->map(fn (User $student) => [
+                'user' => $student,
+                'score' => $scoreService->hitung($student),
+                'approved_semesters' => $student->semesters->where('status', Semester::STATUS_APPROVED)->count(),
+                'approved_contributions' => $student->contributions->where('status', Contribution::STATUS_APPROVED)->count(),
+            ])
+            ->sortByDesc(fn (array $row) => $row['score']['total'])
+            ->values();
+
+        $filename = 'rekap-gpa-rank-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($students) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Peringkat',
+                'Nama',
+                'Email',
+                'Prodi',
+                'Angkatan',
+                'Publik',
+                'Semester Approved',
+                'Kontribusi Approved',
+                'Akademik',
+                'Progres',
+                'Konsistensi',
+                'Kontribusi',
+                'Skor Total',
+                'Tier',
+            ]);
+
+            foreach ($students as $index => $row) {
+                fputcsv($out, [
+                    $index + 1,
+                    $row['user']->name,
+                    $row['user']->email,
+                    $row['user']->prodi?->nama ?? '-',
+                    $row['user']->angkatan ?? '-',
+                    $row['user']->tampil_publik ? 'Ya' : 'Privat',
+                    $row['approved_semesters'],
+                    $row['approved_contributions'],
+                    number_format($row['score']['akademik'], 2, '.', ''),
+                    number_format($row['score']['progres'], 2, '.', ''),
+                    number_format($row['score']['konsistensi'], 2, '.', ''),
+                    number_format($row['score']['kontribusi'], 2, '.', ''),
+                    number_format($row['score']['total'], 2, '.', ''),
+                    $row['score']['tier'],
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 

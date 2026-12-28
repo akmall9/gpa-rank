@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Contribution;
+use App\Models\Prodi;
 use App\Models\Semester;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -184,5 +185,71 @@ class VerifikasiTest extends TestCase
             ->assertOk()
             ->assertSee('Lomba Ditolak')
             ->assertDontSee('Sertifikasi Cloud Approved');
+    }
+
+    public function test_admin_dapat_filter_prodi_cari_flagged_dan_export_csv_rekap(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $prodiA = Prodi::create(['nama' => 'Teknik Informatika']);
+        $prodiB = Prodi::create(['nama' => 'Sistem Informasi']);
+
+        $mhsA = User::factory()->create([
+            'name' => 'Budi Informatika',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $prodiA->id,
+            'angkatan' => 2024,
+        ]);
+        $mhsB = User::factory()->create([
+            'name' => 'Siti Sistem',
+            'role' => User::ROLE_MAHASISWA,
+            'prodi_id' => $prodiB->id,
+            'angkatan' => 2023,
+        ]);
+
+        // mhsA punya kontribusi valid (tanpa flag)
+        $validPath = "contributions/{$mhsA->id}/ok.pdf";
+        Storage::disk('local')->put($validPath, 'ok');
+        $mhsA->contributions()->create([
+            'judul' => 'Hackathon Nasional',
+            'kategori' => Contribution::KATEGORI_LOMBA,
+            'tingkat' => Contribution::TINGKAT_NASIONAL,
+            'bukti_path' => $validPath,
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        // mhsB punya kontribusi dengan file hilang (punya flag)
+        $mhsB->contributions()->create([
+            'judul' => 'Sertifikat Hilang',
+            'kategori' => Contribution::KATEGORI_SERTIFIKASI,
+            'tingkat' => Contribution::TINGKAT_KAMPUS,
+            'bukti_path' => "contributions/{$mhsB->id}/missing.pdf",
+            'status' => Contribution::STATUS_PENDING,
+        ]);
+
+        // Filter berdasarkan prodi
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi.index', ['prodi_id' => $prodiA->id]))
+            ->assertOk()
+            ->assertSee('Hackathon Nasional')
+            ->assertDontSee('Sertifikat Hilang');
+
+        // Filter flagged=1 hanya menampilkan pengajuan yang punya flag
+        $this->actingAs($admin)
+            ->get(route('admin.verifikasi.index', ['flagged' => 1]))
+            ->assertOk()
+            ->assertSee('Sertifikat Hilang')
+            ->assertDontSee('Hackathon Nasional');
+
+        // Export CSV hanya boleh untuk admin
+        $this->actingAs($mhsA)->get(route('admin.verifikasi.export'))->assertForbidden();
+
+        $csvResponse = $this->actingAs($admin)->get(route('admin.verifikasi.export'));
+        $csvResponse->assertOk();
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString('Budi Informatika', $csvContent);
+        $this->assertStringContainsString('Siti Sistem', $csvContent);
+        $this->assertStringContainsString('Skor Total', $csvContent);
     }
 }

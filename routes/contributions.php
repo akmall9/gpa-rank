@@ -31,6 +31,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verifikasi', [VerifikasiController::class, 'index'])
         ->name('verifikasi.index');
 
+    Route::get('/verifikasi/export', [VerifikasiController::class, 'exportRekap'])
+        ->name('verifikasi.export');
+
     Route::patch('/verifikasi/semesters/{semester}', [VerifikasiController::class, 'verifikasiSemester'])
         ->name('verifikasi.semester');
 

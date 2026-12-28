@@ -8,19 +8,37 @@
                 </p>
             </div>
 
-            <div class="gpa-pill-nav">
-                @foreach (['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $key => $label)
-                    <a href="{{ route('admin.verifikasi.index', ['status' => $key]) }}"
-                       class="rounded-full px-4 py-1.5 text-xs font-bold transition {{ $statusFilter === $key ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
-                        {{ $label }}
-                    </a>
-                @endforeach
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="gpa-pill-nav">
+                    @foreach (['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $key => $label)
+                        <a href="{{ route('admin.verifikasi.index', array_filter(['status' => $key, 'q' => $filters['q'], 'prodi_id' => $filters['prodi_id'], 'flagged' => $filters['flagged'] ? 1 : null])) }}"
+                           class="rounded-full px-4 py-1.5 text-xs font-bold transition {{ $statusFilter === $key ? 'bg-[#9EFF4D] text-[#060606] shadow-lime-sm' : 'text-zinc-300 hover:text-white' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+
+                <a href="{{ route('admin.verifikasi.export', array_filter(['prodi_id' => $filters['prodi_id']])) }}"
+                   class="inline-flex items-center rounded-full border border-[#9EFF4D]/35 bg-[#9EFF4D]/10 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#9EFF4D] transition hover:bg-[#9EFF4D] hover:text-[#060606]">
+                    Export CSV Rekap
+                </a>
             </div>
         </div>
     </x-slot>
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+            @if ($errors->any())
+                <div class="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-sm text-rose-200">
+                    <p class="font-bold text-rose-300">Validasi gagal:</p>
+                    <ul class="mt-1 list-disc space-y-0.5 ps-5 text-xs">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <!-- Ringkasan Antrean Pending -->
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="gpa-card gpa-spotlight-card flex items-center justify-between p-5">
@@ -38,6 +56,53 @@
                     <x-status-badge status="pending" />
                 </div>
             </div>
+
+            <!-- Filter Pencarian, Prodi & Anomali -->
+            <form action="{{ route('admin.verifikasi.index') }}" method="GET"
+                  class="gpa-card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-12">
+                <input type="hidden" name="status" value="{{ $statusFilter }}">
+
+                <div class="sm:col-span-5">
+                    <label for="admin-q" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cari Mahasiswa / Judul</label>
+                    <input id="admin-q" type="text" name="q" value="{{ $filters['q'] }}"
+                           placeholder="Nama mahasiswa, email, atau judul kontribusi..."
+                           class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="admin-prodi" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Program Studi</label>
+                    <select id="admin-prodi" name="prodi_id"
+                            class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2 text-sm text-white focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
+                        <option value="">Semua Prodi</option>
+                        @foreach ($prodis as $prodi)
+                            <option value="{{ $prodi->id }}" @selected((int) $filters['prodi_id'] === (int) $prodi->id)>
+                                {{ $prodi->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="flex items-center gap-2 rounded-2xl border border-white/15 bg-[#0B0C0B] px-3 py-2.5 text-xs font-bold text-amber-300">
+                        <input type="checkbox" name="flagged" value="1" @checked($filters['flagged'])
+                               class="rounded border-white/20 bg-black/40 text-[#9EFF4D] focus:ring-[#9EFF4D]">
+                        <span>Ada Flag Saja</span>
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-2 sm:col-span-2">
+                    <button type="submit"
+                            class="flex-1 rounded-full bg-[#9EFF4D] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#060606] transition hover:bg-[#B8FF78]">
+                        Filter
+                    </button>
+                    @if ($filters['q'] !== '' || $filters['prodi_id'] !== null || $filters['flagged'])
+                        <a href="{{ route('admin.verifikasi.index', ['status' => $statusFilter]) }}"
+                           class="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:text-white">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
 
             <!-- Bagian 1: Verifikasi Semester -->
             <section class="space-y-4">
