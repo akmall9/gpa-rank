@@ -18,8 +18,8 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         return view('profile.edit', [
-            'user' => $request->user(),
-            'prodis' => Prodi::orderBy('nama')->get(),
+            'user' => $request->user()->load('prodi.faculty.university'),
+            'prodis' => Prodi::with('faculty.university')->orderBy('nama')->get(),
         ]);
     }
 

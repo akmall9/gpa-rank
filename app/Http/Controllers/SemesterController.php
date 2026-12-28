@@ -113,7 +113,7 @@ class SemesterController extends Controller
 
     public function transcript(Request $request, ScoreService $scoreService): View
     {
-        $user = $request->user()->load(['prodi', 'semesters.courseGrades', 'contributions']);
+        $user = $request->user()->load(['prodi.faculty.university', 'semesters.courseGrades', 'contributions']);
 
         $approvedSemesters = $user->semesters
             ->where('status', Semester::STATUS_APPROVED)

@@ -28,7 +28,7 @@
                         <p class="text-[11px] font-bold uppercase tracking-widest text-[#9EFF4D]">GPA Rank — Transkrip Ringkas</p>
                         <h3 class="mt-1 text-2xl font-extrabold text-white">{{ $user->name }}</h3>
                         <p class="mt-1 text-xs text-zinc-400">
-                            {{ $user->email }} · {{ $user->prodi?->nama ?? 'Prodi belum diatur' }}
+                            {{ $user->email }} · {{ $user->prodi?->full_label ?? 'Prodi belum diatur' }}
                             @if ($user->angkatan)
                                 · Angkatan {{ $user->angkatan }}
                             @endif

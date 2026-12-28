@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Faculty;
 use App\Models\Prodi;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -149,7 +151,9 @@ class ProfileTest extends TestCase
 
     public function test_profil_menampilkan_indikator_status_visibilitas_leaderboard(): void
     {
-        $prodi = Prodi::create(['nama' => 'Teknik Informatika']);
+        $ums = University::create(['nama' => 'Universitas Muhammadiyah Surakarta', 'singkatan' => 'UMS']);
+        $fki = Faculty::create(['university_id' => $ums->id, 'nama' => 'FKI']);
+        $prodi = Prodi::create(['faculty_id' => $fki->id, 'nama' => 'Teknik Informatika']);
         $tanpaProdi = User::factory()->create([
             'role' => User::ROLE_MAHASISWA,
             'prodi_id' => null,
@@ -159,13 +163,15 @@ class ProfileTest extends TestCase
         $this->actingAs($tanpaProdi)
             ->get('/profile')
             ->assertOk()
-            ->assertSee('Program Studi belum dipilih');
+            ->assertSee('Program Studi belum dipilih')
+            ->assertSee('UMS — FKI');
 
         $tanpaProdi->update(['prodi_id' => $prodi->id]);
 
         $this->actingAs($tanpaProdi->fresh())
             ->get('/profile')
             ->assertOk()
-            ->assertSee('Tampil Publik');
+            ->assertSee('Tampil Publik')
+            ->assertSee('Teknik Informatika — FKI (UMS)');
     }
 }
