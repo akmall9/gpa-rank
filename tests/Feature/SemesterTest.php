@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Faculty;
+use App\Models\Prodi;
 use App\Models\Semester;
+use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -189,5 +192,93 @@ class SemesterTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
         $this->actingAs($admin)->get(route('semesters.index'))->assertForbidden();
+    }
+
+    public function test_ringkasan_ipk_kumulatif_dan_checklist_kesiapan_verifikasi_tampil(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+
+        $sem1 = $mahasiswa->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_APPROVED,
+        ]);
+        $sem1->courseGrades()->create(['nama_mk' => 'Algoritma', 'sks' => 4, 'nilai' => 'A']);
+
+        $sem2 = $mahasiswa->semesters()->create([
+            'semester_ke' => 2,
+            'status' => Semester::STATUS_DRAFT,
+        ]);
+        $sem2->courseGrades()->create(['nama_mk' => 'Jaringan', 'sks' => 3, 'nilai' => 'AB']);
+
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.index'))
+            ->assertOk()
+            ->assertSee('IPK Kumulatif (Approved)')
+            ->assertSee('4.00');
+
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.show', $sem2))
+            ->assertOk()
+            ->assertSee('Minimal 1 mata kuliah tercatat')
+            ->assertSee('Dokumen KHS sudah diunggah');
+
+        // Transkrip cetak hanya menampilkan semester approved (sem1), bukan draft (sem2)
+        $this->actingAs($mahasiswa)
+            ->get(route('semesters.transcript'))
+            ->assertOk()
+            ->assertSee('Transkrip Akademik Terverifikasi')
+            ->assertSee('Algoritma')
+            ->assertDontSee('Jaringan');
+    }
+
+    public function test_khs_dapat_dipratinjau_inline_hanya_oleh_pemilik_dan_admin(): void
+    {
+        Storage::fake('local');
+
+        $pemilik = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+        $orangLain = User::factory()->create(['role' => User::ROLE_MAHASISWA]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $path = "khs/{$pemilik->id}/semester-1-test.pdf";
+        Storage::disk('local')->put($path, 'isi-khs');
+
+        $semester = $pemilik->semesters()->create([
+            'semester_ke' => 1,
+            'status' => Semester::STATUS_DRAFT,
+            'khs_path' => $path,
+        ]);
+
+        $this->actingAs($pemilik)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
+        $this->actingAs($admin)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertOk();
+        $this->actingAs($orangLain)->get(route('semesters.khs.download', [$semester, 'inline' => 1]))->assertForbidden();
+    }
+
+    public function test_admin_kampus_hanya_dapat_mengunduh_khs_mahasiswa_kampusnya_sendiri(): void
+    {
+        Storage::fake('local');
+
+        $ums = University::create(['nama' => 'Universitas Muhammadiyah Surakarta', 'singkatan' => 'UMS']);
+        $ugm = University::create(['nama' => 'Universitas Gadjah Mada', 'singkatan' => 'UGM']);
+
+        $fkiUms = Faculty::create(['university_id' => $ums->id, 'nama' => 'FKI']);
+        $fmipaUgm = Faculty::create(['university_id' => $ugm->id, 'nama' => 'FMIPA']);
+
+        $prodiUms = Prodi::create(['faculty_id' => $fkiUms->id, 'nama' => 'Teknik Informatika']);
+        $prodiUgm = Prodi::create(['faculty_id' => $fmipaUgm->id, 'nama' => 'Teknik Informatika']);
+
+        $adminUms = User::factory()->create(['role' => User::ROLE_ADMIN, 'university_id' => $ums->id]);
+        $mhsUms = User::factory()->create(['role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUms->id]);
+        $mhsUgm = User::factory()->create(['role' => User::ROLE_MAHASISWA, 'prodi_id' => $prodiUgm->id]);
+
+        $khsUms = "khs/{$mhsUms->id}/sem1.pdf";
+        $khsUgm = "khs/{$mhsUgm->id}/sem1.pdf";
+        Storage::disk('local')->put($khsUms, 'khs-ums');
+        Storage::disk('local')->put($khsUgm, 'khs-ugm');
+
+        $semUms = $mhsUms->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING, 'khs_path' => $khsUms]);
+        $semUgm = $mhsUgm->semesters()->create(['semester_ke' => 1, 'status' => Semester::STATUS_PENDING, 'khs_path' => $khsUgm]);
+
+        $this->actingAs($adminUms)->get(route('semesters.khs.download', $semUms))->assertOk();
+        $this->actingAs($adminUms)->get(route('semesters.khs.download', $semUgm))->assertForbidden();
     }
 }

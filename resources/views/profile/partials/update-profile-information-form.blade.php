@@ -47,15 +47,28 @@
             @endif
         </div>
 
+        @php
+            $groupedProdis = $prodis->groupBy(function ($p) {
+                if ($p->faculty && $p->faculty->university) {
+                    $uni = $p->faculty->university->singkatan ?: $p->faculty->university->nama;
+                    return "{$uni} — {$p->faculty->nama}";
+                }
+                return $p->faculty ? $p->faculty->nama : 'Program Studi Lainnya';
+            });
+        @endphp
         <div>
-            <x-input-label for="prodi_id" value="Program Studi" />
+            <x-input-label for="prodi_id" value="Universitas / Fakultas / Program Studi" />
             <select id="prodi_id" name="prodi_id"
                     class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-white shadow-sm focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                 <option value="">-- Pilih Program Studi --</option>
-                @foreach ($prodis as $prodi)
-                    <option value="{{ $prodi->id }}" @selected((string) old('prodi_id', $user->prodi_id) === (string) $prodi->id)>
-                        {{ $prodi->nama }}
-                    </option>
+                @foreach ($groupedProdis as $groupLabel => $groupItems)
+                    <optgroup label="{{ $groupLabel }}">
+                        @foreach ($groupItems as $prodi)
+                            <option value="{{ $prodi->id }}" @selected((string) old('prodi_id', $user->prodi_id) === (string) $prodi->id)>
+                                {{ $prodi->nama }}
+                            </option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
             <x-input-error class="mt-2" :messages="$errors->get('prodi_id')" />
@@ -80,6 +93,22 @@
             </label>
         </div>
         <x-input-error class="mt-2" :messages="$errors->get('tampil_publik')" />
+
+        @if ($user->role === \App\Models\User::ROLE_MAHASISWA)
+            @if ($user->tampil_publik && $user->prodi_id)
+                <div class="rounded-2xl border border-[#9EFF4D]/30 bg-[#9EFF4D]/10 px-4 py-3 text-xs text-[#D9FF9E]">
+                    ✓ Status Leaderboard: <strong>Tampil Publik</strong> pada <strong>{{ $user->prodi?->full_label }}</strong>.
+                </div>
+            @elseif ($user->tampil_publik && ! $user->prodi_id)
+                <div class="rounded-2xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
+                    ⚠ Mode publik aktif, tetapi <strong>Program Studi belum dipilih</strong>. Pilih program studi agar muncul di Leaderboard.
+                </div>
+            @else
+                <div class="rounded-2xl border border-white/15 bg-white/[0.03] px-4 py-3 text-xs text-zinc-400">
+                    🔒 Status Leaderboard: <strong>Mode Privat</strong> (nama dan skormu disembunyikan dari publik).
+                </div>
+            @endif
+        @endif
 
         <div class="flex items-center gap-4 pt-1">
             <x-primary-button>{{ __('Simpan') }}</x-primary-button>

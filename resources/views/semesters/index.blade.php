@@ -7,15 +7,49 @@
                     Kelola nilai mata kuliah per semester (IPS otomatis) dan unggah dokumen KHS private untuk verifikasi admin.
                 </p>
             </div>
-            <a href="{{ route('semesters.create') }}"
-               class="gpa-magnetic inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
-                + Tambah Semester
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('semesters.transcript') }}"
+                   class="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-200 transition hover:border-[#9EFF4D]/40 hover:text-[#9EFF4D]">
+                    Transkrip Cetak
+                </a>
+                <a href="{{ route('semesters.create') }}"
+                   class="gpa-magnetic inline-flex items-center justify-center rounded-full bg-[#9EFF4D] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#060606] shadow-lime-sm transition hover:bg-[#B8FF78]">
+                    + Tambah Semester
+                </a>
+            </div>
         </div>
     </x-slot>
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            @if ($semesters->isNotEmpty())
+                <!-- Ringkasan Akademik Kumulatif -->
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="gpa-card gpa-spotlight-card border-[#9EFF4D]/35 p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">IPK Kumulatif (Approved)</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-[#9EFF4D]">
+                            {{ number_format($academicSummary['ipk_approved'], 2) }}
+                            <span class="text-sm font-semibold text-zinc-500">/ 4.00</span>
+                        </p>
+                        <p class="mt-1 text-xs text-zinc-500">Rata-rata berbobot SKS dari semester disetujui.</p>
+                    </div>
+                    <div class="gpa-card gpa-spotlight-card p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Total SKS Terverifikasi</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">{{ $academicSummary['approved_sks'] }}</p>
+                        <p class="mt-1 text-xs text-zinc-500">{{ $academicSummary['approved_courses'] }} mata kuliah disetujui admin.</p>
+                    </div>
+                    <div class="gpa-card gpa-spotlight-card p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Progres Target 8 Semester</p>
+                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-white">
+                            {{ $academicSummary['approved_semesters'] }}<span class="text-base font-semibold text-zinc-500"> / 8</span>
+                        </p>
+                        <div class="gpa-bar-track mt-3">
+                            <div class="gpa-bar-fill" style="width: {{ $academicSummary['progress_pct'] }}%;"></div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             @if ($semesters->isEmpty())
                 <x-empty-state
                     title="Belum ada data semester"

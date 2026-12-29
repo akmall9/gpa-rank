@@ -29,8 +29,36 @@ class SemesterController extends Controller
                 return $semester;
             });
 
+        $approvedSemesters = $semesters->where('status', Semester::STATUS_APPROVED);
+        $approvedSks = 0;
+        $approvedBobot = 0.0;
+        $approvedCourses = 0;
+
+        foreach ($approvedSemesters as $approvedSem) {
+            foreach ($approvedSem->courseGrades as $grade) {
+                $sks = (int) $grade->sks;
+                if ($sks <= 0) {
+                    continue;
+                }
+                $approvedSks += $sks;
+                $approvedBobot += (ScoreService::GRADE_WEIGHTS[$grade->nilai] ?? 0.0) * $sks;
+                $approvedCourses++;
+            }
+        }
+
+        $ipkApproved = $approvedSks > 0 ? round($approvedBobot / $approvedSks, 2) : 0.0;
+        $approvedCount = $approvedSemesters->count();
+        $progressPct = round(min($approvedCount / 8, 1.0) * 100.0, 1);
+
         return view('semesters.index', [
             'semesters' => $semesters,
+            'academicSummary' => [
+                'ipk_approved' => $ipkApproved,
+                'approved_sks' => $approvedSks,
+                'approved_courses' => $approvedCourses,
+                'approved_semesters' => $approvedCount,
+                'progress_pct' => $progressPct,
+            ],
         ]);
     }
 
@@ -61,12 +89,65 @@ class SemesterController extends Controller
 
         $ips = $scoreService->hitungIps($semester);
         $totalSks = (int) $semester->courseGrades->sum('sks');
+        $gradeDistribution = $semester->courseGrades
+            ->countBy('nilai')
+            ->all();
+
+        $readinessChecklist = [
+            'has_grades' => $semester->courseGrades->isNotEmpty(),
+            'sks_normal' => $totalSks >= 1 && $totalSks <= 24,
+            'has_khs' => filled($semester->khs_path),
+        ];
 
         return view('semesters.show', [
             'semester' => $semester,
             'ips' => $ips,
             'totalSks' => $totalSks,
             'canEdit' => Gate::allows('update', $semester),
+            'gradeDistribution' => $gradeDistribution,
+            'readinessChecklist' => $readinessChecklist,
+            'khsIsImage' => in_array(strtolower(pathinfo((string) $semester->khs_path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true),
+            'khsIsPdf' => strtolower(pathinfo((string) $semester->khs_path, PATHINFO_EXTENSION)) === 'pdf',
+        ]);
+    }
+
+    public function transcript(Request $request, ScoreService $scoreService): View
+    {
+        $user = $request->user()->load(['prodi.faculty.university', 'semesters.courseGrades', 'contributions']);
+
+        $approvedSemesters = $user->semesters
+            ->where('status', Semester::STATUS_APPROVED)
+            ->sortBy('semester_ke')
+            ->values()
+            ->map(function (Semester $semester) use ($scoreService) {
+                $semester->ips = $scoreService->hitungIps($semester);
+                $semester->total_sks = (int) $semester->courseGrades->sum('sks');
+
+                return $semester;
+            });
+
+        $totalSks = 0;
+        $totalBobot = 0.0;
+        foreach ($approvedSemesters as $sem) {
+            foreach ($sem->courseGrades as $grade) {
+                $sks = (int) $grade->sks;
+                if ($sks <= 0) {
+                    continue;
+                }
+                $totalSks += $sks;
+                $totalBobot += (ScoreService::GRADE_WEIGHTS[$grade->nilai] ?? 0.0) * $sks;
+            }
+        }
+
+        $ipk = $totalSks > 0 ? round($totalBobot / $totalSks, 2) : 0.0;
+        $score = $scoreService->hitung($user);
+
+        return view('semesters.transcript', [
+            'user' => $user,
+            'approvedSemesters' => $approvedSemesters,
+            'totalSks' => $totalSks,
+            'ipk' => $ipk,
+            'score' => $score,
         ]);
     }
 
@@ -140,12 +221,16 @@ class SemesterController extends Controller
             ->with('success', 'Dokumen KHS berhasil diunggah.');
     }
 
-    public function downloadKhs(Semester $semester): StreamedResponse
+    public function downloadKhs(Request $request, Semester $semester): StreamedResponse
     {
         Gate::authorize('view', $semester);
 
         if (blank($semester->khs_path) || ! Storage::disk('local')->exists($semester->khs_path)) {
             abort(404);
+        }
+
+        if ($request->boolean('inline')) {
+            return Storage::disk('local')->response($semester->khs_path);
         }
 
         return Storage::disk('local')->download($semester->khs_path);

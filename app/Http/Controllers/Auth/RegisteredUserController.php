@@ -22,7 +22,7 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         return view('auth.register', [
-            'prodis' => Prodi::orderBy('nama')->get(),
+            'prodis' => Prodi::with('faculty.university')->orderBy('nama')->get(),
         ]);
     }
 

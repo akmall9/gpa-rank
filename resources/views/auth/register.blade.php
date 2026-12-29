@@ -21,16 +21,29 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Program Studi -->
+        <!-- Program Studi (dikelompokkan per Universitas & Fakultas) -->
+        @php
+            $groupedProdis = $prodis->groupBy(function ($p) {
+                if ($p->faculty && $p->faculty->university) {
+                    $uni = $p->faculty->university->singkatan ?: $p->faculty->university->nama;
+                    return "{$uni} — {$p->faculty->nama}";
+                }
+                return $p->faculty ? $p->faculty->nama : 'Program Studi Lainnya';
+            });
+        @endphp
         <div class="mt-4">
-            <x-input-label for="prodi_id" value="Program Studi (Opsional)" />
+            <x-input-label for="prodi_id" value="Universitas / Fakultas / Program Studi (Opsional)" />
             <select id="prodi_id" name="prodi_id"
                     class="mt-1.5 block w-full rounded-2xl border border-white/15 bg-[#0B0C0B] text-white shadow-sm focus:border-[#9EFF4D] focus:ring-[#9EFF4D]/40">
                 <option value="">-- Pilih Program Studi --</option>
-                @foreach ($prodis as $prodi)
-                    <option value="{{ $prodi->id }}" @selected((string) old('prodi_id') === (string) $prodi->id)>
-                        {{ $prodi->nama }}
-                    </option>
+                @foreach ($groupedProdis as $groupLabel => $groupItems)
+                    <optgroup label="{{ $groupLabel }}">
+                        @foreach ($groupItems as $prodi)
+                            <option value="{{ $prodi->id }}" @selected((string) old('prodi_id') === (string) $prodi->id)>
+                                {{ $prodi->nama }}
+                            </option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
             <x-input-error :messages="$errors->get('prodi_id')" class="mt-2" />
