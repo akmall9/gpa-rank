@@ -7,8 +7,15 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-if [ ! -f database/database.sqlite ]; then
-    : > database/database.sqlite
+db_connection="${DB_CONNECTION:-$(grep -E '^DB_CONNECTION=' .env | tail -n 1 | cut -d= -f2- | tr -d '\r')}"
+if [ "${db_connection:-sqlite}" = "sqlite" ]; then
+    db_path="${DB_DATABASE:-database/database.sqlite}"
+    if [ "$db_path" != ":memory:" ]; then
+        mkdir -p "$(dirname "$db_path")"
+        if [ ! -f "$db_path" ]; then
+            : > "$db_path"
+        fi
+    fi
 fi
 
 if [ ! -f vendor/autoload.php ]; then
