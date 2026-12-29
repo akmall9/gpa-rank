@@ -2,6 +2,7 @@
 
 - **Pemilik:** Ahsanu Amal (`L200240101`)
 - **Branch:** `feature/ui-ux`
+- **Status:** Terintegrasi di `main` (termasuk design system, komponen reusable, layout publik, halaman auth, favicon/manifest, dan emblem universitas bawaan)
 - **Dokumen Kontrak Global:** Baca [../../AGENTS.md](../../AGENTS.md) terlebih dahulu.
 
 ---
@@ -40,6 +41,8 @@ Membangun tampilan aplikasi **GPA Rank** yang rapi, konsisten, responsif (mobile
     - `alert.blade.php` (flash message `success`/`error`/`warning`)
     - `empty-state.blade.php` (tampilan saat daftar data masih kosong)
     - `flag-badge.blade.php` (penanda validasi otomatis di panel admin)
+    - `trend-chart.blade.php` & `apex-mascot.blade.php` (grafik tren IPS & ilustrasi maskot GPA Rank)
+    - `public-layout.blade.php` (komponen wrapper layout publik untuk tamu & pengguna login)
   - Komponen bawaan Breeze boleh diperindah styling-nya **tanpa mengubah nama prop/slot/atribut HTML** yang sudah ada.
 - `resources/views/auth/*` (memperindah login, register, forgot password, dll. dalam Bahasa Indonesia)
 - Penyempurnaan visual view modul (`dashboard.blade.php`, `leaderboard/*`, `admin/prodis/*`, `admin/verifikasi/*`, `semesters/*`, `contributions/*`, `profile/*`) **setelah** PR backend modul terkait di-merge ke `main`.
@@ -99,8 +102,8 @@ php artisan test
 *(Jika PHP/Node belum ada di host, jalankan lewat Docker: `docker compose exec app npm run build` dan `make test`.)*
 
 ### Checklist Pull Request
-- [ ] Branch sudah di-merge dengan `origin/main` terbaru.
-- [ ] Tidak ada perubahan pada file backend (`app/`, `routes/`, `database/`).
-- [ ] `navigation.blade.php` tetap memakai `@if (Route::has(...))` dan cek role.
-- [ ] Form auth (`login`, `register`, dll.) tetap mempertahankan `name`, `action`, `@csrf`, dan lolos `tests/Feature/Auth/*`.
-- [ ] `npm run build` sukses tanpa error dan tampilan rapi di ukuran layar HP maupun desktop.
+- [x] Branch sudah di-merge dengan `origin/main` terbaru.
+- [x] Tidak ada perubahan pada file backend (`app/`, `routes/`, `database/`).
+- [x] `navigation.blade.php` tetap memakai `@if (Route::has(...))` dan cek role.
+- [x] Form auth (`login`, `register`, dll.) tetap mempertahankan `name`, `action`, `@csrf`, dan lolos `tests/Feature/Auth/*`.
+- [x] `npm run build` sukses tanpa error dan tampilan rapi di ukuran layar HP maupun desktop.

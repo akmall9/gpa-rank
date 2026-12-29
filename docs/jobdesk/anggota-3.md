@@ -2,6 +2,7 @@
 
 - **Pemilik:** M Daffa Haydar A (`L200240142`)
 - **Branch:** `feature/kontribusi`
+- **Status:** Terintegrasi di `main` (termasuk perluasan CRUD Universitas & Fakultas, isolasi Admin Kampus lintas universitas, export CSV rekap, dan bulk approve pengajuan bersih)
 - **Route File:** `routes/contributions.php`
 - **Dokumen Kontrak Global:** Baca [../../AGENTS.md](../../AGENTS.md) terlebih dahulu.
 
@@ -27,16 +28,21 @@ Pastikan migrasi `2026_12_22_000001_add_catatan_verifikator_to_contributions_tab
 - `app/Policies/ContributionPolicy.php`
 - `app/Http/Controllers/ContributionController.php`
 - `app/Http/Controllers/VerifikasiController.php`
+- `app/Http/Controllers/UniversityController.php`
+- `app/Http/Controllers/FacultyController.php`
 - `app/Http/Controllers/ProdiController.php`
 - `app/Http/Controllers/DashboardController.php`
-- `app/Http/Requests/ContributionRequest.php`, `VerifikasiRequest.php`, `ProdiRequest.php` *(opsional)*
+- `app/Http/Requests/ContributionRequest.php`, `VerifikasiRequest.php`, `UniversityRequest.php`, `FacultyRequest.php`, `ProdiRequest.php`
 - `resources/views/contributions/*` (`index`, `create`, `edit`, `show`)
 - `resources/views/admin/verifikasi/index.blade.php`
-- `resources/views/admin/prodis/*` (`index`, `create`, `edit`, `_form` bila perlu)
+- `resources/views/admin/universities/*` (`index`, `create`, `edit`)
+- `resources/views/admin/faculties/*` (`index`, `create`, `edit`)
+- `resources/views/admin/prodis/*` (`index`, `create`, `edit`)
 - `resources/views/dashboard.blade.php`
-- `database/seeders/ContributionSeeder.php` *(opsional — panggil di `DatabaseSeeder.php` bila perlu)*
+- `database/seeders/ContributionSeeder.php`
 - `tests/Feature/ContributionTest.php`
 - `tests/Feature/VerifikasiTest.php`
+- `tests/Feature/UniversityFacultyTest.php`
 - `tests/Feature/ProdiTest.php`
 - `tests/Feature/DashboardTest.php`
 
@@ -51,7 +57,7 @@ Pastikan migrasi `2026_12_22_000001_add_catatan_verifikator_to_contributions_tab
 ## 3. Spesifikasi Tugas Detail
 
 ### A. `App\Policies\ContributionPolicy`
-- `view(User $user, Contribution $contribution)`: pemilik (`$contribution->user_id === $user->id`) **atau** admin (`$user->role === User::ROLE_ADMIN`).
+- `view(User $user, Contribution $contribution)`: pemilik (`$contribution->user_id === $user->id`), **Super Admin** (`$user->isSuperAdmin()`), atau **Admin Kampus** yang berwenang atas universitas pemilik (`$user->isCampusAdmin() && $user->canManageUniversity(...)`).
 - `update(User $user, Contribution $contribution)`: pemilik **dan** status `pending` atau `rejected` (`in_array($contribution->status, [Contribution::STATUS_PENDING, Contribution::STATUS_REJECTED], true)`).
 - `delete(User $user, Contribution $contribution)`: sama dengan `update`.
 
@@ -139,8 +145,9 @@ npm run build
 ---
 
 ## 5. Checklist Pull Request
-- [ ] Branch sudah di-merge dengan `origin/main` terbaru.
-- [ ] Tidak ada perubahan di luar daftar file Daffa (kecuali menghapus placeholder `/dashboard` di `routes/web.php`).
-- [ ] Bukti kontribusi disimpan di disk `local` (`storage/app/private`) dan dilindungi `ContributionPolicy::view`.
-- [ ] Panel verifikasi menggunakan `ScoreService::hitungIps()` dan menampilkan flag validasi otomatis.
-- [ ] Semua test PHPUnit lulus (`php artisan test`).
+- [x] Branch sudah di-merge dengan `origin/main` terbaru.
+- [x] Tidak ada perubahan di luar daftar file Daffa (kecuali menghapus placeholder `/dashboard` di `routes/web.php`).
+- [x] Bukti kontribusi disimpan di disk `local` (`storage/app/private`) dan dilindungi `ContributionPolicy::view` (termasuk isolasi Admin Kampus).
+- [x] Panel verifikasi menggunakan `ScoreService::hitungIps()`, menampilkan flag validasi otomatis, mendukung bulk approve & export CSV.
+- [x] Master data multi-kampus (Universitas, Fakultas, Prodi) terisolasi sesuai peran Super Admin / Admin Kampus.
+- [x] Semua test PHPUnit lulus (`php artisan test`).

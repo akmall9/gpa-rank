@@ -2,6 +2,7 @@
 
 - **Pemilik:** Gandhi Probo P (`L200240128`)
 - **Branch:** `feature/semester-nilai`
+- **Status:** Terintegrasi di `main` (termasuk perluasan transkrip, bulk input nilai, leaderboard multi-cakupan Prodi/Fakultas/Universitas, kartu share PNG IG Story/Feed, dan isolasi Admin Kampus di `SemesterPolicy`)
 - **Route File:** `routes/academic.php` *(serta `/profile` yang sudah ada di `routes/web.php`)*
 - **Dokumen Kontrak Global:** Baca [../../AGENTS.md](../../AGENTS.md) terlebih dahulu.
 
@@ -34,8 +35,8 @@ Pastikan `routes/academic.php` dan migrasi `catatan_verifikator` pada `contribut
 - `app/Http/Requests/ProfileUpdateRequest.php` *(sudah ada — perluas)*
 - `app/Http/Controllers/Auth/RegisteredUserController.php` *(sudah ada — perluas)*
 - `app/Http/Requests/SemesterRequest.php`, `CourseGradeRequest.php` *(opsional)*
-- `resources/views/semesters/*` (`index`, `create`, `show`, `edit`, partial form nilai dinamis)
-- `resources/views/leaderboard/index.blade.php`
+- `resources/views/semesters/*` (`index`, `create`, `show`, `edit`, `transcript`, partial form nilai dinamis)
+- `resources/views/leaderboard/*` (`index`, `share`, `partials/content`)
 - `resources/views/profile/partials/update-profile-information-form.blade.php`
 - `resources/views/auth/register.blade.php` *(tambah field `prodi_id` & `angkatan` fungsional; styling akan dipoles Ahsanu)*
 - `tests/Unit/ScoreServiceTest.php`
@@ -72,7 +73,7 @@ Implementasikan kontrak persis seperti di [../../AGENTS.md](../../AGENTS.md#5-ko
   - **Tier:** `Diamond` (`>= 85`), `Gold` (`>= 70`), `Silver` (`>= 50`), `Bronze` (`< 50`).
 
 ### B. `App\Policies\SemesterPolicy`
-- `view(User $user, Semester $semester)`: `$semester->user_id === $user->id || $user->role === User::ROLE_ADMIN`.
+- `view(User $user, Semester $semester)`: pemilik (`$semester->user_id === $user->id`), **Super Admin** (`$user->isSuperAdmin()`), atau **Admin Kampus** yang berwenang atas universitas pemilik (`$user->isCampusAdmin() && $user->canManageUniversity(...)`).
 - `update`, `delete`, `submit`: pemilik **dan** `in_array($semester->status, [Semester::STATUS_DRAFT, Semester::STATUS_REJECTED], true)`.
 
 ### C. `SemesterController` & Upload KHS Private
@@ -147,9 +148,9 @@ npm run build
 ---
 
 ## 5. Checklist Pull Request
-- [ ] Branch sudah di-merge dengan `origin/main` terbaru.
-- [ ] Tidak ada perubahan di luar daftar file Gandhi.
-- [ ] `ScoreService` memenuhi kontrak 100%.
-- [ ] KHS disimpan di disk `local` (`storage/app/private`) dan dilindungi `SemesterPolicy::view`.
-- [ ] Tidak ada `$request->all()` untuk operasi `User`.
-- [ ] Semua test PHPUnit lulus (`php artisan test`).
+- [x] Branch sudah di-merge dengan `origin/main` terbaru.
+- [x] Tidak ada perubahan di luar daftar file Gandhi.
+- [x] `ScoreService` memenuhi kontrak 100%.
+- [x] KHS disimpan di disk `local` (`storage/app/private`) dan dilindungi `SemesterPolicy::view` (termasuk isolasi Admin Kampus).
+- [x] Tidak ada `$request->all()` untuk operasi `User`.
+- [x] Semua test PHPUnit lulus (`php artisan test`).

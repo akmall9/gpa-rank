@@ -1,78 +1,113 @@
 # GPA Rank: Sistem Peringkat Prestasi Mahasiswa Berbasis Skor Komposit
 
-GPA Rank adalah website peringkat prestasi mahasiswa yang menilai mahasiswa melalui skor komposit, bukan hanya IPK. Skor menggabungkan komponen akademik, progres, konsistensi, dan kontribusi. IPS dihitung sistem dari nilai per mata kuliah, data diverifikasi admin berdasarkan KHS, dan peringkat disusun per prodi dengan sistem tier.
+GPA Rank adalah aplikasi web peringkat prestasi mahasiswa yang menilai mahasiswa melalui **skor komposit**, bukan hanya IPK. Skor menggabungkan komponen akademik, progres, konsistensi, dan kontribusi. IPS dihitung otomatis oleh sistem dari nilai per mata kuliah, seluruh dokumen KHS dan bukti kontribusi disimpan di storage private dan diverifikasi admin, serta peringkat disusun secara adil dengan dukungan **multi-kampus** (Prodi, Fakultas, Universitas) dan sistem tier (**Bronze → Diamond**).
 
 ## Fitur Utama
 
 | Fitur | Deskripsi Singkat |
 | --- | --- |
-| Autentikasi & role | Pembedaan peran mahasiswa dan admin. |
-| Input nilai per mata kuliah | Input nilai dinamis per semester dengan IPS otomatis. |
-| Upload KHS | Dokumen KHS disimpan di storage private untuk verifikasi. |
-| Pengelolaan kontribusi | CRUD lomba, sertifikasi, organisasi, dan publikasi beserta bukti. |
-| Verifikasi admin | Approve/reject disertai catatan dan penanda validasi otomatis. |
-| Perhitungan skor | Akademik 40%, Progres 25%, Konsistensi 15%, Kontribusi 20%. |
-| Tier | Penetapan tingkat Bronze sampai Diamond. |
-| Dashboard & leaderboard | Ringkasan skor dan peringkat per prodi dengan opsi tampil publik. |
+| Autentikasi & Multi-Role | Login, registrasi (dengan pilihan prodi terkelompok per universitas & fakultas), serta pemisahan peran **Mahasiswa**, **Admin Kampus** (terisolasi per universitas), dan **Super Admin**. |
+| Input Nilai & Transkrip | CRUD semester, input nilai mata kuliah satuan maupun sekaligus (*bulk*), penghitungan IPS/IPK otomatis, checklist kesiapan verifikasi, serta halaman transkrip terverifikasi. |
+| Upload & Pratinjau KHS Private | Dokumen KHS disimpan di storage private (`storage/app/private`), dapat dipratinjau/diunduh hanya oleh pemilik atau admin yang berwenang. |
+| Pengelolaan Kontribusi | CRUD kontribusi lomba, sertifikasi, organisasi, dan publikasi beserta upload bukti private, filter, pencarian, dan estimasi potensi poin. |
+| Panel Verifikasi Admin | Approve/reject semester & kontribusi dengan catatan verifikator, **flag validasi otomatis** (KHS/bukti hilang, tanpa MK, SKS tidak wajar, lonjakan IPS ekstrem), **bulk approve** pengajuan bersih, filter multi-kampus, dan **export CSV** rekap. |
+| Master Data Multi-Kampus | CRUD **Universitas** (dengan emblem/logo bawaan & monogram fallback — Super Admin), **Fakultas**, dan **Program Studi** (terisolasi untuk Admin Kampus) beserta analitik ringkas. |
+| Perhitungan Skor & Tier | Skor komposit: **Akademik 40%**, **Progres 25%**, **Konsistensi 15%**, **Kontribusi 20%** dengan tier **Bronze** (`< 50`), **Silver** (`>= 50`), **Gold** (`>= 70`), dan **Diamond** (`>= 85`). |
+| Dashboard | Ringkasan skor komposit, tren IPS, status verifikasi, dan catatan revisi bagi mahasiswa; ringkasan antrean pending bagi admin. |
+| Leaderboard & Share Kartu Rank | Peringkat publik lintas cakupan (**Prodi**, **Fakultas**, **Universitas**), filter angkatan/tier, pencarian, sortir komponen, perbandingan prodi, opsi privasi `tampil_publik`, serta kartu share rank dengan ekspor PNG **IG Story (9:16)** dan **IG Feed (4:5)**. |
 
 ## Teknologi
 
-- Laravel 11 dan Breeze (Blade)
-- MySQL/SQLite
-- Tailwind CSS
-- PHPUnit (`^11.0.1`)
-- Git
+- **Backend:** PHP `^8.2` (Docker: `php:8.3-cli-alpine`), Laravel `^11.31`
+- **Auth & Frontend:** Laravel Breeze `^2.4` (Blade), Tailwind CSS `^3.1`, Alpine.js `^3.4`, Vite `^6.0`
+- **Database:** SQLite (default) / kompatibel MySQL
+- **Container & Testing:** Docker + Docker Compose, PHPUnit `^11.0.1`
+- **Version Control:** Git & GitHub (`https://github.com/akmall9/gpa-rank`)
 
 ## Dokumentasi
 
-- Rancangan lengkap project, pembagian tugas, rumus skor, dan rancangan database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
-- Kontrak teknis dan panduan kerja AI agent tiap anggota ada di [AGENTS.md](AGENTS.md):
+- Rancangan project, rumus skor, pembagian tugas, dan skema database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
+- Panduan teknis & kontrak kode (route, policy, skema DB, `ScoreService`) ada di [AGENTS.md](AGENTS.md).
+- Brief jobdesk masing-masing anggota:
   - [Ahsanu Amal — UI/UX (Design System, Layout & Komponen Blade)](docs/jobdesk/ui-ux.md)
   - [Gandhi Probo P — Akademik, `ScoreService`, Profil & Leaderboard](docs/jobdesk/anggota-2.md)
   - [M Daffa Haydar A — Kontribusi, Panel Admin & Dashboard](docs/jobdesk/anggota-3.md)
 
 ## Menjalankan Project
 
-### Dengan Docker
+### Dengan Docker (Direkomendasikan)
 
 ```bash
 docker compose up --build
 ```
 
-Aplikasi dapat diakses di `http://localhost:8000`. Entrypoint container otomatis menyiapkan `.env`, `APP_KEY`, database SQLite, dependency Composer dan Node, migrasi + seeder, serta build asset. Untuk menjalankan lagi setelah kode berubah, cukup ulangi perintah tersebut.
+Aplikasi dapat diakses di `http://localhost:8000`. Entrypoint container otomatis menyiapkan `.env`, `APP_KEY`, database SQLite, dependency Composer dan Node, migrasi + seeder, serta build asset Vite.
+
+> **Catatan SQLite di Docker:** Database SQLite container disimpan pada Docker named volume `sqlite_data` (`/var/lib/sqlite/database.sqlite`) agar stabil di Windows/Docker Desktop (`virtiofs`). Untuk mereset database Docker dari awal, jalankan `docker compose exec app php artisan migrate:fresh --seed` atau `docker compose down -v`.
 
 Perintah bantu lewat `Makefile`:
 
 ```bash
-make up      # build + jalankan aplikasi
+make up      # build + jalankan aplikasi di http://localhost:8000
 make logs    # lihat log aplikasi
-make shell   # masuk ke container
-make test    # jalankan test
+make shell   # masuk ke shell container
+make test    # jalankan seluruh test PHPUnit
 make down    # hentikan container
 ```
 
 Dependency disimpan di folder `vendor/` dan `node_modules/` pada project. Hapus kedua folder tersebut jika ingin instalasi ulang dari awal.
 
-### Tanpa Docker
+### Tanpa Docker (Lokal)
 
 ```bash
 composer install
-test -f database/database.sqlite || touch database/database.sqlite
 cp .env.example .env
+php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
 php artisan key:generate
 php artisan migrate --seed
-npm install
+npm ci
 npm run build
 php artisan serve
 ```
 
+## Akun Demo Seed Bawaan
+
+Setelah menjalankan migrasi + seeder (`php artisan migrate --seed`), tersedia data contoh untuk 3 universitas (**UMS**, **UGM**, **UNS**) dan akun berikut (password semua: `password`):
+
+| Peran | Email | Keterangan |
+| --- | --- | --- |
+| Super Admin | `admin@test.com` | Akses penuh verifikasi lintas kampus dan master Universitas/Fakultas/Prodi |
+| Mahasiswa | `mhs1@test.com` s.d. `mhs5@test.com` | Tersebar di 3 prodi UMS dengan semester 1 `approved`, semester 2 berstatus variatif (`approved`, `pending`, `draft`, `rejected`), serta contoh kontribusi |
+
+## Pengujian
+
+Seluruh pengujian menggunakan **PHPUnit** dengan database SQLite `:memory:` yang dipaksa aktif di `phpunit.xml` sehingga tidak memengaruhi database aplikasi yang sedang berjalan:
+
+```bash
+# Via Docker
+make test
+
+# Tanpa Docker
+php artisan test
+```
+
+Total test suite saat ini: **77 test lulus (383 assertions)** mencakup `ScoreService`, autentikasi, CRUD semester & nilai, upload/download KHS & bukti private, kontribusi, verifikasi & isolasi Admin Kampus, master Universitas/Fakultas/Prodi, profil, dashboard, dan leaderboard.
+
 ## Struktur Singkat
 
 ```text
-app/Http/Controllers/    Controller aplikasi
-app/Models/              Model Eloquent
-app/Policies/            Kebijakan otorisasi
-app/Services/            Logika perhitungan skor
-database/migrations/     Migrasi tabel
-resources/views/         Tampilan Blade
+app/
+├── Http/Controllers/    Controller aplikasi (akademik, kontribusi, leaderboard, admin)
+├── Http/Middleware/     Middleware role (alias `role`)
+├── Http/Requests/       Form Request validasi input
+├── Models/              Model Eloquent (University, Faculty, Prodi, User, Semester, CourseGrade, Contribution)
+├── Policies/            Otorisasi akses & isolasi Admin Kampus (SemesterPolicy, ContributionPolicy)
+└── Services/            Logika perhitungan skor komposit & IPS (ScoreService)
+database/
+├── migrations/          Skema tabel termasuk multi-kampus
+└── seeders/             Seeder prodi/universitas/fakultas, user, dan kontribusi
+docker/                  Entrypoint otomatis container Docker
+resources/views/         Tampilan Blade & komponen reusable UI/UX
+routes/                  Route modular (web.php, auth.php, academic.php, contributions.php)
+tests/                   Unit & Feature test PHPUnit
 ```
