@@ -13,7 +13,7 @@ GPA Rank adalah aplikasi web peringkat prestasi mahasiswa yang menilai mahasiswa
 | Panel Verifikasi Admin | Approve/reject semester & kontribusi dengan catatan verifikator, **flag validasi otomatis** (KHS/bukti hilang, tanpa MK, SKS tidak wajar, lonjakan IPS ekstrem), **bulk approve** pengajuan bersih, filter multi-kampus, dan **export CSV** rekap. |
 | Master Data Multi-Kampus | CRUD **Universitas** (dengan emblem/logo bawaan & monogram fallback — Super Admin), **Fakultas**, dan **Program Studi** (terisolasi untuk Admin Kampus) beserta analitik ringkas. |
 | Perhitungan Skor & Tier | Skor komposit: **Akademik 40%**, **Progres 25%**, **Konsistensi 15%**, **Kontribusi 20%** dengan tier **Bronze** (`< 50`), **Silver** (`>= 50`), **Gold** (`>= 70`), dan **Diamond** (`>= 85`). |
-| Dashboard | Ringkasan skor komposit, tren IPS, status verifikasi, dan catatan revisi bagi mahasiswa; ringkasan antrean pending bagi admin. |
+| Dashboard | Ringkasan skor komposit, grafik tren IPS & skor, posisi & perbandingan rata-rata prodi, **What-If Score Simulator**, **rekomendasi aksi otomatis**, status verifikasi & catatan revisi bagi mahasiswa; antrean pending & distribusi tier bagi admin. |
 | Leaderboard & Share Kartu Rank | Peringkat publik lintas cakupan (**Prodi**, **Fakultas**, **Universitas**), filter angkatan/tier, pencarian, sortir komponen, perbandingan prodi, opsi privasi `tampil_publik`, serta kartu share rank dengan ekspor PNG **IG Story (9:16)** dan **IG Feed (4:5)**. |
 
 ## Teknologi
@@ -24,14 +24,22 @@ GPA Rank adalah aplikasi web peringkat prestasi mahasiswa yang menilai mahasiswa
 - **Container & Testing:** Docker + Docker Compose, PHPUnit `^11.0.1`
 - **Version Control:** Git & GitHub (`https://github.com/akmall9/gpa-rank`)
 
-## Dokumentasi
+## Dokumentasi Lengkap
 
-- Rancangan project, rumus skor, pembagian tugas, dan skema database ada di [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md).
-- Panduan teknis & kontrak kode (route, policy, skema DB, `ScoreService`) ada di [AGENTS.md](AGENTS.md).
-- Brief jobdesk masing-masing anggota:
-  - [Ahsanu Amal — UI/UX (Design System, Layout & Komponen Blade)](docs/jobdesk/ui-ux.md)
-  - [Gandhi Probo P — Akademik, `ScoreService`, Profil & Leaderboard](docs/jobdesk/anggota-2.md)
-  - [M Daffa Haydar A — Kontribusi, Panel Admin & Dashboard](docs/jobdesk/anggota-3.md)
+| Dokumen | Isi |
+| --- | --- |
+| [DOKUMEN_PROJECT.md](DOKUMEN_PROJECT.md) | Dokumen formal project (latar belakang, tujuan, rumus skor, pembagian tugas, jadwal, dan rancangan DB). |
+| [AGENTS.md](AGENTS.md) | Panduan & kontrak teknis tunggal (route, policy, skema DB, `ScoreService`) untuk kolaborasi tim & AI agent. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arsitektur sistem, ERD lengkap (Mermaid), state machine verifikasi, matriks RBAC multi-kampus, contoh hitung `ScoreService`, dan desain keamanan. |
+| [docs/ROUTES_AND_FEATURES.md](docs/ROUTES_AND_FEATURES.md) | Referensi lengkap seluruh endpoint/route, query filter, aturan validasi Form Request, flag validasi otomatis, dan format ekspor CSV/PNG. |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Panduan pengguna langkah demi langkah untuk Tamu, Mahasiswa, Admin Kampus, dan Super Admin. |
+| [docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md) | Design system (*Cyber-Academic Dark Theme*), palet Tailwind, layout Blade, dan katalog komponen reusable (`<x-score-card>`, `<x-trend-chart>`, dll.). |
+| [docs/DEPLOYMENT_AND_TESTING.md](docs/DEPLOYMENT_AND_TESTING.md) | Arsitektur Docker, konfigurasi `.env` (SQLite/MySQL), troubleshooting, dan pemetaan lengkap 77 test PHPUnit. |
+
+Brief jobdesk masing-masing anggota:
+- [Ahsanu Amal — UI/UX (Design System, Layout & Komponen Blade)](docs/jobdesk/ui-ux.md)
+- [Gandhi Probo P — Akademik, `ScoreService`, Profil & Leaderboard](docs/jobdesk/anggota-2.md)
+- [M Daffa Haydar A — Kontribusi, Panel Admin & Dashboard](docs/jobdesk/anggota-3.md)
 
 ## Menjalankan Project
 

@@ -53,7 +53,7 @@ Peringkat mendukung struktur **multi-kampus** (**Universitas → Fakultas → Pr
 | Master Data Multi-Kampus | CRUD **Universitas** (dengan logo/emblem — Super Admin), **Fakultas**, dan **Program Studi** dengan isolasi akses untuk Admin Kampus. |
 | Perhitungan Skor Komposit | Akademik 40%, Progres 25%, Konsistensi 15%, Kontribusi 20% (hanya data `approved`). |
 | Sistem Tier | Penetapan tingkat **Bronze** (`< 50`), **Silver** (`>= 50`), **Gold** (`>= 70`), dan **Diamond** (`>= 85`). |
-| Dashboard | Ringkasan skor, komponen penilaian, tren IPS, dan status verifikasi bagi mahasiswa; ringkasan antrean pending bagi admin. |
+| Dashboard | Ringkasan skor, grafik tren IPS & skor, posisi prodi, **What-If Score Simulator**, **rekomendasi aksi**, dan status verifikasi bagi mahasiswa; antrean pending & distribusi tier bagi admin. |
 | Leaderboard & Kartu Share | Peringkat publik per **Prodi**, **Fakultas**, dan **Universitas** dengan filter angkatan/tier, pencarian, sortir komponen, opsi `tampil_publik`, serta kartu share peringkat dengan ekspor PNG **IG Story (9:16)** dan **IG Feed (4:5)**. |
 
 ### 1.6 Rumus Skor
@@ -192,7 +192,13 @@ gpa-rank/
 │   ├── migrations/
 │   └── seeders/
 ├── docker/
-├── docs/jobdesk/
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── ROUTES_AND_FEATURES.md
+│   ├── USER_GUIDE.md
+│   ├── UI_COMPONENTS.md
+│   ├── DEPLOYMENT_AND_TESTING.md
+│   └── jobdesk/
 ├── public/images/universities/
 ├── resources/views/
 ├── routes/
@@ -239,3 +245,11 @@ Catatan relasi dan constraint utama:
 - `users.prodi_id` merujuk ke `prodis.id` (`nullOnDelete`) dan `users.university_id` merujuk ke `universities.id` (`nullOnDelete`; `null` pada admin berarti **Super Admin**, terisi berarti **Admin Kampus**).
 - `semesters.user_id` dan `contributions.user_id` merujuk ke `users.id` (`cascadeOnDelete`; `semesters` unik per `(user_id, semester_ke)`).
 - `course_grades.semester_id` merujuk ke `semesters.id` (`cascadeOnDelete`).
+
+## Referensi Dokumentasi Teknis Lanjutan
+
+- Arsitektur, ERD Mermaid, State Machine & Keamanan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Referensi Lengkap Route, Filter, Validasi & Flag Otomatis: [docs/ROUTES_AND_FEATURES.md](docs/ROUTES_AND_FEATURES.md)
+- Panduan Pengguna (Guest, Mahasiswa, Admin Kampus, Super Admin): [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- Design System & Komponen UI Blade: [docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md)
+- Setup Docker, Troubleshooting & Cakupan 77 Test PHPUnit: [docs/DEPLOYMENT_AND_TESTING.md](docs/DEPLOYMENT_AND_TESTING.md)
